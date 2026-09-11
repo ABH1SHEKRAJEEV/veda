@@ -1,0 +1,1 @@
+// Empty MedicationList component

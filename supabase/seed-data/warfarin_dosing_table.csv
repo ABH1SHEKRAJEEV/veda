@@ -1,0 +1,44 @@
+# TABLE A: FDA-approved warfarin label dosing (mg/day range) — combined VKORC1 x CYP2C9
+vkorc1_genotype,cyp2c9_genotype,recommended_initial_dose_mg_per_day,source_class,source_citation
+GG,*1/*1,5-7,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+GG,*1/*2,5-7,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+GG,*1/*3,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+GG,*2/*2,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+GG,*2/*3,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+GG,*3/*3,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AG,*1/*1,5-7,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AG,*1/*2,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AG,*1/*3,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AG,*2/*2,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AG,*2/*3,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AG,*3/*3,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AA,*1/*1,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AA,*1/*2,3-4,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AA,*1/*3,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AA,*2/*2,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AA,*2/*3,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+AA,*3/*3,0.5-2,fda_label,"FDA-approved warfarin label dosing table (NCBI Bookshelf NBK84174, Table 1)"
+UNKNOWN,UNKNOWN,2-5,fda_label,"FDA warfarin label - dose when genotype not known"
+
+# TABLE B: DPWG percentage-of-standard-dose reduction — CORRECTED ATTRIBUTION (was mislabeled CPIC in earlier version)
+gene,diplotype_or_variant,percent_of_normal_dose,source_class,source_citation
+CYP2C9,*1/*2,"No action required",dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2, citing DPWG; corroborated by Tandfonline 2023 review (doi:10.1080/17425255.2023.2220961) describing DPWG percentage-reduction schedule"
+CYP2C9,*1/*3,65,dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2 (DPWG-sourced); Tandfonline 2023 review confirms DPWG range of 20%-65% by metabolizer status"
+CYP2C9,*2/*2,65,dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2 (DPWG-sourced)"
+CYP2C9,*2/*3,45,dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2 (DPWG-sourced)"
+CYP2C9,*3/*3,20,dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2 (DPWG-sourced); PMC10621760 (Zimbabwean cohort study) independently confirms FDA/DPWG 20% reduction for *3/*3"
+VKORC1,-1639 GA,"No action required",dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2 (DPWG-sourced)"
+VKORC1,-1639 AA,60,dpwg_guideline,"NCBI Bookshelf NBK84174 Table 2 (DPWG-sourced)"
+
+# NOTE ON COMBINING TABLE B ROWS:
+# Example: CYP2C9 IM (Other, 65%) x VKORC1 AA (60%) = 0.65 x 0.60 = 0.39 -> approx 40% of normal dose.
+# This combined figure is COMPUTED ARITHMETIC by VEDA, not a directly published DPWG value.
+# Any output using this combination MUST be labeled source_class = "computed_from_dpwg", not "dpwg_guideline".
+
+# NOTE ON CPIC:
+# CPIC does not publish a percentage-reduction table for warfarin. CPIC's actual warfarin guidance is a
+# validated multi-variable pharmacogenetic dosing ALGORITHM (regression-based, includes CYP2C9, VKORC1, CYP4F2,
+# rs12777823, age, and other covariates), not a simple lookup table. Do not represent CPIC as the source of
+# Table B above. If CPIC-algorithm-based dosing is implemented, it requires its own separate module - see
+# CPIC 2017 guideline (files.cpicpgx.org/data/guideline/publication/warfarin/2017/28198005.pdf) and consider
+# CPIC's continental-ancestry-specific pediatric/adult updates before implementing.
