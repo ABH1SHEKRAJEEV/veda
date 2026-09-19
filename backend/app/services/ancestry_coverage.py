@@ -312,8 +312,26 @@ def evaluate_ancestry_coverage(
     # row (the absence is itself the sourced fact — no row id is fabricated).
     reasoning: List[str] = []
     for row in matched_rows:
+        # The row id alone is not auditable: a reader of the trace must be able
+        # to see WHICH allele and WHICH ancestry group the cited row describes
+        # without opening the CSV (AGENTS.md Rule #3). Every value below is read
+        # from the row itself. The stable row id stays first as the citation
+        # anchor.
+        #
+        # Both `frequency_percent` AND `source_citation` are deliberately
+        # EXCLUDED. The seed citations embed the published frequency in their
+        # own text (e.g. "reports 18% average in European subjects; ... CSV
+        # frequency_percent: 18-22"), so reproducing them here would place a
+        # population frequency directly beside an individual's genotype — the
+        # exact genotype-from-population-frequency inference §6.3 forbids and
+        # the "no frequency values are returned" contract this service holds.
+        # The row id + table name + source_class still identify the sourced row
+        # unambiguously; the citation text lives in the reference table.
         reasoning.append(
-            f"ancestry flag: ancestry_allele_frequency row id: {row.row_id} — "
+            f"ancestry flag: ancestry_allele_frequency row id: {row.row_id} "
+            f"(gene={row.gene}, allele={row.allele}, "
+            f"ancestry_group={row.ancestry_group}, "
+            f"is_data_sparse={str(row.is_data_sparse).lower()}) — "
             f"{status} (source_class={SOURCE_CLASS})"
         )
     for allele in unresolved:

@@ -13,6 +13,8 @@ Error handling (API_SPEC.md):
 """
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
@@ -25,6 +27,8 @@ from app.schemas.diplotype import (
 )
 from app.services.diplotype_caller import call_diplotype
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
 
 
@@ -34,9 +38,20 @@ router = APIRouter()
     response_model=DiplotypeResponse,
     responses={
         200: {"model": DiplotypeResponse},
-        404: {"model": UnsupportedDiplotypeResponse},
-        422: {"model": AmbiguousDiplotypeResponse},
         400: {"model": GenericErrorResponse},
+        404: {"model": UnsupportedDiplotypeResponse},
+        # 422 is overloaded: the structured ambiguity hard-block, plus the
+        # generic {error, message} body that main.py's RequestValidationError
+        # handler returns for a malformed body.
+        422: {
+            "model": AmbiguousDiplotypeResponse,
+            "description": (
+                "Structured ambiguity response. The generic "
+                "{error, message} body is also returned here for a malformed "
+                "or out-of-schema request body."
+            ),
+        },
+        500: {"model": GenericErrorResponse},
     },
 )
 async def resolve_diplotype(request: DiplotypeRequest) -> JSONResponse:
@@ -62,7 +77,9 @@ async def resolve_diplotype(request: DiplotypeRequest) -> JSONResponse:
             genotype_input=request.genotype_input,
         )
     except Exception:
-        # Do not leak internal errors (API_SPEC.md error handling)
+        # Generic to the client (API_SPEC.md error handling: no stack traces,
+        # paths or internal detail) but diagnosable server-side (Prompt 7 §4).
+        logger.exception("Unhandled error in /diplotype")
         return JSONResponse(
             status_code=500,
             content=GenericErrorResponse(
@@ -88,6 +105,12 @@ async def resolve_diplotype(request: DiplotypeRequest) -> JSONResponse:
 
     # --- Ambiguous diplotype ---
     if result.is_ambiguous:
+        # The structured ambiguity object (addendum §1) travels with the 422
+        # so the caller can distinguish a hard-blocked 'indeterminate' row
+        # from a 'candidate_set' that is flagged but resolvable, and can read
+        # the sourced candidate phenotypes. `ambiguous_alternatives` is kept
+        # for the existing API_SPEC 422 shape (additive change).
+        ambiguity = result.ambiguity
         return JSONResponse(
             status_code=422,
             content=AmbiguousDiplotypeResponse(
@@ -97,6 +120,16 @@ async def resolve_diplotype(request: DiplotypeRequest) -> JSONResponse:
                 message=(
                     "Diplotype phase could not be resolved with available input. "
                     "Clinical confirmation required."
+                ),
+                ambiguity_type=ambiguity.ambiguity_type if ambiguity else None,
+                candidate_diplotypes=(
+                    list(ambiguity.candidate_diplotypes) if ambiguity else []
+                ),
+                candidate_phenotypes=(
+                    list(ambiguity.candidate_phenotypes) if ambiguity else []
+                ),
+                recommendation_action=(
+                    ambiguity.recommendation_action if ambiguity else None
                 ),
             ).model_dump(),
         )

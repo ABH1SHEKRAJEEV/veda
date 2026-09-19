@@ -1,0 +1,1015 @@
+{
+  "poorNoMeds": {
+    "resourceType": "Bundle",
+    "id": "14b68997-9e69-59d2-aa3d-641bc58ec8da",
+    "type": "collection",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+        "resource": {
+          "resourceType": "Patient",
+          "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+          }
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:10edb388-451a-5af6-b621-f7a48b89506c",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "10edb388-451a-5af6-b621-f7a48b89506c",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 diplotype call"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "valueString": "*4/*4",
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (genotype only)"
+              },
+              "valueString": "poor"
+            },
+            {
+              "code": {
+                "text": "Ambiguous diplotype call"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Genetic activity score"
+              },
+              "valueDecimal": 0.0
+            }
+          ],
+          "note": [
+            {
+              "text": "star_allele_reference seed data: gene=CYP2D6, diplotype=*4/*4, source=CPIC 2021 Update (NCBI Bookshelf NBK100662, Table 2)"
+            },
+            {
+              "text": "no active medication has a sourced enzyme_interaction_reference row for CYP2D6; no medication adjustment applies and the effective phenotype is the genetic phenotype"
+            },
+            {
+              "text": "phenoconversion result: gene=CYP2D6, genetic_phenotype=poor (preserved unchanged), genetic_activity_score=0, effective_state=resolved, effective_activity_score=0, effective_phenotype=poor, phenoconversion_applied=false"
+            },
+            {
+              "text": "cpic_guideline: indication not supplied; pair carries the single sourced indication 'analgesia' — lookup resolved to it (addendum §3)"
+            },
+            {
+              "text": "cpic_guideline row id: 4 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='poor'; source: CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2)"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:385d737e-63dc-5146-986b-0d59ecc46368",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "385d737e-63dc-5146-986b-0d59ecc46368",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 effective phenotype (medication-adjusted)"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "derivedFrom": [
+            {
+              "reference": "urn:uuid:10edb388-451a-5af6-b621-f7a48b89506c"
+            }
+          ],
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (preserved separately)"
+              },
+              "valueString": "poor"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion state"
+              },
+              "valueString": "resolved"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion applied"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Effective activity score"
+              },
+              "valueDecimal": 0.0
+            }
+          ],
+          "note": [],
+          "valueString": "poor"
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:a010a05a-2d9d-56dc-9f3a-137bced7be9d",
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "a010a05a-2d9d-56dc-9f3a-137bced7be9d",
+          "status": "draft",
+          "intent": "proposal",
+          "medicationCodeableConcept": {
+            "text": "codeine"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "supportingInformation": [
+            {
+              "reference": "urn:uuid:385d737e-63dc-5146-986b-0d59ecc46368"
+            }
+          ],
+          "reasonReference": [
+            {
+              "reference": "urn:uuid:385d737e-63dc-5146-986b-0d59ecc46368"
+            }
+          ],
+          "note": [
+            {
+              "text": "VEDA recommendation_action: recommendation_provided."
+            },
+            {
+              "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+            },
+            {
+              "text": "Evidence classification of the selected sourced row: Strong. This is the row's own classification, not a probability and not a confidence score."
+            },
+            {
+              "text": "Effective phenotype used for this recommendation: poor (effective activity score: 0.0). Genetic phenotype, preserved separately: poor."
+            },
+            {
+              "text": "Evidence: cpic_guideline row_id=4 (source_class=cpic_guideline) — CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2); row content: indication=analgesia, phenotype=poor"
+            },
+            {
+              "text": "Sourced recommendation text (verbatim): Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol option."
+            }
+          ],
+          "dosageInstruction": [
+            {
+              "text": "Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol option."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "phenoconverted": {
+    "resourceType": "Bundle",
+    "id": "da457cdc-e08d-5b4c-9188-4c8a9fea9097",
+    "type": "collection",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+        "resource": {
+          "resourceType": "Patient",
+          "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+          }
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:fe1b495b-b01b-5236-82c8-68a23c3696ad",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "fe1b495b-b01b-5236-82c8-68a23c3696ad",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 diplotype call"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "valueString": "*1/*2",
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (genotype only)"
+              },
+              "valueString": "normal"
+            },
+            {
+              "code": {
+                "text": "Ambiguous diplotype call"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Genetic activity score"
+              },
+              "valueDecimal": 2.0
+            }
+          ],
+          "note": [
+            {
+              "text": "star_allele_reference seed data: gene=CYP2D6, diplotype=*1/*2, source=CPIC 2021 Update (NCBI Bookshelf NBK100662, Table 2)"
+            },
+            {
+              "text": "enzyme_interaction_reference row id: 1 (drug=bupropion, enzyme=CYP2D6, type=inhibitor, strength=strong) — rule applied: activity_score = 0 (strong CYP2D6 inhibitor rule, CPIC 2021)"
+            },
+            {
+              "text": "phenoconversion result: gene=CYP2D6, genetic_phenotype=normal (preserved unchanged), genetic_activity_score=2, effective_state=resolved, effective_activity_score=0, effective_phenotype=poor, phenoconversion_applied=true"
+            },
+            {
+              "text": "cpic_guideline: indication not supplied; pair carries the single sourced indication 'analgesia' — lookup resolved to it (addendum §3)"
+            },
+            {
+              "text": "cpic_guideline row id: 4 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='poor'; source: CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2)"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:caf370f5-e00e-581c-8638-6adc0bcfe4c7",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "caf370f5-e00e-581c-8638-6adc0bcfe4c7",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 effective phenotype (medication-adjusted)"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "derivedFrom": [
+            {
+              "reference": "urn:uuid:fe1b495b-b01b-5236-82c8-68a23c3696ad"
+            }
+          ],
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (preserved separately)"
+              },
+              "valueString": "normal"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion state"
+              },
+              "valueString": "resolved"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion applied"
+              },
+              "valueBoolean": true
+            },
+            {
+              "code": {
+                "text": "Effective activity score"
+              },
+              "valueDecimal": 0.0
+            },
+            {
+              "code": {
+                "text": "Contributing medication (changed the activity score)"
+              },
+              "valueString": "bupropion (strong inhibitor)"
+            }
+          ],
+          "note": [],
+          "valueString": "poor"
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:70585d5e-5b27-5fa6-9a5c-6fbb6565e073",
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "70585d5e-5b27-5fa6-9a5c-6fbb6565e073",
+          "status": "draft",
+          "intent": "proposal",
+          "medicationCodeableConcept": {
+            "text": "codeine"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "supportingInformation": [
+            {
+              "reference": "urn:uuid:caf370f5-e00e-581c-8638-6adc0bcfe4c7"
+            }
+          ],
+          "reasonReference": [
+            {
+              "reference": "urn:uuid:caf370f5-e00e-581c-8638-6adc0bcfe4c7"
+            }
+          ],
+          "note": [
+            {
+              "text": "VEDA recommendation_action: recommendation_provided."
+            },
+            {
+              "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+            },
+            {
+              "text": "Evidence classification of the selected sourced row: Strong. This is the row's own classification, not a probability and not a confidence score."
+            },
+            {
+              "text": "Effective phenotype used for this recommendation: poor (effective activity score: 0.0). Genetic phenotype, preserved separately: normal."
+            },
+            {
+              "text": "Evidence: cpic_guideline row_id=4 (source_class=cpic_guideline) — CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2); row content: indication=analgesia, phenotype=poor"
+            },
+            {
+              "text": "Evidence: enzyme_interaction_reference row_id=1 (source_class=not reported by this table) — Flockhart Table classification (PMC12246248); CPIC 2021 codeine guideline explicitly instructs strong CYP2D6 inhibitor co-administration -> activity score 0 -> effective PM; row content: strength=strong, interaction_type=inhibitor"
+            },
+            {
+              "text": "Sourced recommendation text (verbatim): Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol option."
+            }
+          ],
+          "dosageInstruction": [
+            {
+              "text": "Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol option."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "noRecommendation": {
+    "resourceType": "Bundle",
+    "id": "c0838fbf-a4fa-5469-a674-b243efff80df",
+    "type": "collection",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+        "resource": {
+          "resourceType": "Patient",
+          "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+          }
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:2876e449-a6e6-5160-9100-af8d4abfdcb2",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "2876e449-a6e6-5160-9100-af8d4abfdcb2",
+          "status": "final",
+          "code": {
+            "text": "CYP2C19 diplotype call"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "valueString": "*17/*17",
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (genotype only)"
+              },
+              "valueString": "ultrarapid"
+            },
+            {
+              "code": {
+                "text": "Ambiguous diplotype call"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Genetic activity score"
+              },
+              "valueString": "not reported as a single numeric value (range or undefined for this diplotype)"
+            }
+          ],
+          "note": [
+            {
+              "text": "star_allele_reference seed data: gene=CYP2C19, diplotype=*17/*17, source=CPIC 2022 Update (PMC10365887 Table 1)"
+            },
+            {
+              "text": "no active medication has a sourced enzyme_interaction_reference row for CYP2C19; no medication adjustment applies and the effective phenotype is the genetic phenotype"
+            },
+            {
+              "text": "phenoconversion result: gene=CYP2C19, genetic_phenotype=ultrarapid (preserved unchanged), genetic_activity_score=undefined, effective_state=resolved, effective_activity_score=undefined, effective_phenotype=ultrarapid, phenoconversion_applied=false"
+            },
+            {
+              "text": "cpic_guideline row id: 7 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='ultrarapid'; source: CPIC 2022 Update (PMC10365887 Table 1) - guideline scope is limited to ACS/PCI indications for UM/RM strength ratings"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:50b4c328-12d3-596e-a80c-3e41396f9cec",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "50b4c328-12d3-596e-a80c-3e41396f9cec",
+          "status": "final",
+          "code": {
+            "text": "CYP2C19 effective phenotype (medication-adjusted)"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "derivedFrom": [
+            {
+              "reference": "urn:uuid:2876e449-a6e6-5160-9100-af8d4abfdcb2"
+            }
+          ],
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (preserved separately)"
+              },
+              "valueString": "ultrarapid"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion state"
+              },
+              "valueString": "resolved"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion applied"
+              },
+              "valueBoolean": false
+            }
+          ],
+          "note": [],
+          "valueString": "ultrarapid"
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:75949a87-57be-500e-964a-5937cb11c6e9",
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "75949a87-57be-500e-964a-5937cb11c6e9",
+          "status": "draft",
+          "intent": "proposal",
+          "medicationCodeableConcept": {
+            "text": "clopidogrel"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "supportingInformation": [
+            {
+              "reference": "urn:uuid:50b4c328-12d3-596e-a80c-3e41396f9cec"
+            }
+          ],
+          "reasonReference": [
+            {
+              "reference": "urn:uuid:50b4c328-12d3-596e-a80c-3e41396f9cec"
+            }
+          ],
+          "note": [
+            {
+              "text": "VEDA recommendation_action: no_recommendation."
+            },
+            {
+              "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+            },
+            {
+              "text": "Evidence classification of the selected sourced row: No recommendation. This is the row's own classification, not a probability and not a confidence score."
+            },
+            {
+              "text": "Effective phenotype used for this recommendation: ultrarapid (effective activity score: not reported as a single numeric value). Genetic phenotype, preserved separately: ultrarapid."
+            },
+            {
+              "text": "Evidence: cpic_guideline row_id=7 (source_class=cpic_guideline) — CPIC 2022 Update (PMC10365887 Table 1) - guideline scope is limited to ACS/PCI indications for UM/RM strength ratings; row content: indication=non-ACS/non-PCI, phenotype=ultrarapid"
+            },
+            {
+              "text": "This response does NOT recommend a dose. doNotPerform is set to true and no dosage instruction is present. Sourced text (verbatim): No recommendation."
+            }
+          ],
+          "doNotPerform": true
+        }
+      }
+    ]
+  },
+  "candidateSet": {
+    "resourceType": "Bundle",
+    "id": "36d5c0d3-ed5b-5046-918c-e0813e3c9566",
+    "type": "collection",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+        "resource": {
+          "resourceType": "Patient",
+          "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+          }
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:0996edd8-7746-53a1-8c72-b514560c7a11",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "0996edd8-7746-53a1-8c72-b514560c7a11",
+          "status": "preliminary",
+          "code": {
+            "text": "CYP2C19 diplotype call"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "valueString": "*2/*17",
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (genotype only)"
+              },
+              "valueString": "intermediate"
+            },
+            {
+              "code": {
+                "text": "Ambiguous diplotype call"
+              },
+              "valueBoolean": true
+            },
+            {
+              "code": {
+                "text": "Genetic activity score"
+              },
+              "valueString": "not reported as a single numeric value (range or undefined for this diplotype)"
+            },
+            {
+              "code": {
+                "text": "Candidate diplotypes (clinical review required)"
+              },
+              "valueString": "*2/*17"
+            },
+            {
+              "code": {
+                "text": "Candidate phenotypes (clinical review required)"
+              },
+              "valueString": "intermediate (provisional)"
+            },
+            {
+              "code": {
+                "text": "Ambiguity type"
+              },
+              "valueString": "candidate_set"
+            }
+          ],
+          "note": [
+            {
+              "text": "star_allele_reference seed data: gene=CYP2C19, diplotype=*2/*17, source=CPIC 2022 Update (PMC10365887 Table 1). FLAGGED: a 2025 CPT study (ascpt.onlinelibrary.wiley.com/doi/full/10.1002/cpt.3378) found this classification is only 'provisionally' correct - the *17 increased-function allele may not fully compensate for *2 loss-of-function as assumed, and the study authors recommend revisiting this. Disclose this provisional status, do not present as settled."
+            },
+            {
+              "text": "no active medication has a sourced enzyme_interaction_reference row for CYP2C19; no medication adjustment applies and the effective phenotype is the genetic phenotype"
+            },
+            {
+              "text": "phenoconversion result: gene=CYP2C19, genetic_phenotype=intermediate (preserved unchanged), genetic_activity_score=undefined, effective_state=resolved, effective_activity_score=undefined, effective_phenotype=intermediate, phenoconversion_applied=false"
+            },
+            {
+              "text": "cpic_guideline row id: 10 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='intermediate'; source: CPIC 2022 Update (PMC10365887 Table 1)"
+            },
+            {
+              "text": "recommendation composer: diplotype ambiguity_type='candidate_set' — candidate phenotypes ['intermediate (provisional)'] converge on 'intermediate' and agree with the selected effective_phenotype='intermediate'; candidate set presented for clinical review, never collapsed to a single confident answer (DATA_MODEL_ADDENDUM.md §1)"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:06b18ac9-3cab-57b4-968c-d9c489b9edc4",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "06b18ac9-3cab-57b4-968c-d9c489b9edc4",
+          "status": "final",
+          "code": {
+            "text": "CYP2C19 effective phenotype (medication-adjusted)"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "derivedFrom": [
+            {
+              "reference": "urn:uuid:0996edd8-7746-53a1-8c72-b514560c7a11"
+            }
+          ],
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (preserved separately)"
+              },
+              "valueString": "intermediate"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion state"
+              },
+              "valueString": "resolved"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion applied"
+              },
+              "valueBoolean": false
+            }
+          ],
+          "note": [],
+          "valueString": "intermediate"
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:ff00309a-e370-5c7e-abcd-c246caeaf36d",
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "ff00309a-e370-5c7e-abcd-c246caeaf36d",
+          "status": "draft",
+          "intent": "proposal",
+          "medicationCodeableConcept": {
+            "text": "clopidogrel"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "supportingInformation": [
+            {
+              "reference": "urn:uuid:06b18ac9-3cab-57b4-968c-d9c489b9edc4"
+            }
+          ],
+          "reasonReference": [
+            {
+              "reference": "urn:uuid:06b18ac9-3cab-57b4-968c-d9c489b9edc4"
+            }
+          ],
+          "note": [
+            {
+              "text": "VEDA recommendation_action: present_candidates_for_clinical_review."
+            },
+            {
+              "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+            },
+            {
+              "text": "Evidence classification of the selected sourced row: Strong. This is the row's own classification, not a probability and not a confidence score."
+            },
+            {
+              "text": "Effective phenotype used for this recommendation: intermediate (effective activity score: not reported as a single numeric value). Genetic phenotype, preserved separately: intermediate."
+            },
+            {
+              "text": "Evidence: cpic_guideline row_id=10 (source_class=cpic_guideline) — CPIC 2022 Update (PMC10365887 Table 1); row content: indication=ACS/PCI, phenotype=intermediate"
+            },
+            {
+              "text": "Candidate set — clinical review required. Candidate diplotypes: *2/*17; candidate phenotypes: intermediate (provisional). The candidate set is not collapsed to a single confident answer."
+            },
+            {
+              "text": "Sourced recommendation text (verbatim): Avoid standard-dose clopidogrel. Use prasugrel or ticagrelor at standard dose if no contraindication."
+            }
+          ],
+          "dosageInstruction": [
+            {
+              "text": "Avoid standard-dose clopidogrel. Use prasugrel or ticagrelor at standard dose if no contraindication."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "rangeScore": {
+    "resourceType": "Bundle",
+    "id": "ecab3145-8292-5cd9-89d8-1571eeeecac0",
+    "type": "collection",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+        "resource": {
+          "resourceType": "Patient",
+          "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+          }
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:e19d01a9-acb5-5de7-95d6-4f1b9603475f",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "e19d01a9-acb5-5de7-95d6-4f1b9603475f",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 diplotype call"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "valueString": "*1/*1xN",
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (genotype only)"
+              },
+              "valueString": "ultrarapid"
+            },
+            {
+              "code": {
+                "text": "Ambiguous diplotype call"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Genetic activity score"
+              },
+              "valueString": "not reported as a single numeric value (range or undefined for this diplotype)"
+            }
+          ],
+          "note": [
+            {
+              "text": "star_allele_reference seed data: gene=CYP2D6, diplotype=*1/*1xN, source=CPIC 2021 Update (NCBI Bookshelf NBK100662, Table 2). Copy-number calls carry inherent detection uncertainty - disclose this in the UI, do not present with the same confidence as a SNP-only call."
+            },
+            {
+              "text": "no active medication has a sourced enzyme_interaction_reference row for CYP2D6; no medication adjustment applies and the effective phenotype is the genetic phenotype"
+            },
+            {
+              "text": "phenoconversion result: gene=CYP2D6, genetic_phenotype=ultrarapid (preserved unchanged), genetic_activity_score=undefined, effective_state=resolved, effective_activity_score=undefined, effective_phenotype=ultrarapid, phenoconversion_applied=false"
+            },
+            {
+              "text": "cpic_guideline: indication not supplied; pair carries the single sourced indication 'analgesia' — lookup resolved to it (addendum §3)"
+            },
+            {
+              "text": "cpic_guideline row id: 1 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='ultrarapid'; source: CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2)"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:d1b09718-f55d-50d3-9e21-38f060251d12",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "d1b09718-f55d-50d3-9e21-38f060251d12",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 effective phenotype (medication-adjusted)"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "derivedFrom": [
+            {
+              "reference": "urn:uuid:e19d01a9-acb5-5de7-95d6-4f1b9603475f"
+            }
+          ],
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (preserved separately)"
+              },
+              "valueString": "ultrarapid"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion state"
+              },
+              "valueString": "resolved"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion applied"
+              },
+              "valueBoolean": false
+            }
+          ],
+          "note": [],
+          "valueString": "ultrarapid"
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:4641d26f-12d2-5769-9b83-0ade89759732",
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "4641d26f-12d2-5769-9b83-0ade89759732",
+          "status": "draft",
+          "intent": "proposal",
+          "medicationCodeableConcept": {
+            "text": "codeine"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "supportingInformation": [
+            {
+              "reference": "urn:uuid:d1b09718-f55d-50d3-9e21-38f060251d12"
+            }
+          ],
+          "reasonReference": [
+            {
+              "reference": "urn:uuid:d1b09718-f55d-50d3-9e21-38f060251d12"
+            }
+          ],
+          "note": [
+            {
+              "text": "VEDA recommendation_action: recommendation_provided."
+            },
+            {
+              "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+            },
+            {
+              "text": "Evidence classification of the selected sourced row: Strong. This is the row's own classification, not a probability and not a confidence score."
+            },
+            {
+              "text": "Effective phenotype used for this recommendation: ultrarapid (effective activity score: not reported as a single numeric value). Genetic phenotype, preserved separately: ultrarapid."
+            },
+            {
+              "text": "Evidence: cpic_guideline row_id=1 (source_class=cpic_guideline) — CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2); row content: indication=analgesia, phenotype=ultrarapid"
+            },
+            {
+              "text": "Sourced recommendation text (verbatim): Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid."
+            }
+          ],
+          "dosageInstruction": [
+            {
+              "text": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "sparseAncestry": {
+    "resourceType": "Bundle",
+    "id": "14b68997-9e69-59d2-aa3d-641bc58ec8da",
+    "type": "collection",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+        "resource": {
+          "resourceType": "Patient",
+          "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+          }
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:10edb388-451a-5af6-b621-f7a48b89506c",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "10edb388-451a-5af6-b621-f7a48b89506c",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 diplotype call"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "valueString": "*4/*4",
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (genotype only)"
+              },
+              "valueString": "poor"
+            },
+            {
+              "code": {
+                "text": "Ambiguous diplotype call"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Genetic activity score"
+              },
+              "valueDecimal": 0.0
+            }
+          ],
+          "note": [
+            {
+              "text": "star_allele_reference seed data: gene=CYP2D6, diplotype=*4/*4, source=CPIC 2021 Update (NCBI Bookshelf NBK100662, Table 2)"
+            },
+            {
+              "text": "no active medication has a sourced enzyme_interaction_reference row for CYP2D6; no medication adjustment applies and the effective phenotype is the genetic phenotype"
+            },
+            {
+              "text": "phenoconversion result: gene=CYP2D6, genetic_phenotype=poor (preserved unchanged), genetic_activity_score=0, effective_state=resolved, effective_activity_score=0, effective_phenotype=poor, phenoconversion_applied=false"
+            },
+            {
+              "text": "cpic_guideline: indication not supplied; pair carries the single sourced indication 'analgesia' — lookup resolved to it (addendum §3)"
+            },
+            {
+              "text": "cpic_guideline row id: 4 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='poor'; source: CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2)"
+            },
+            {
+              "text": "ancestry flag: ancestry_allele_frequency row id: 3 (gene=CYP2D6, allele=*4, ancestry_group=East Asian, is_data_sparse=true) — sparse (source_class=ancestry_frequency_literature)"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:385d737e-63dc-5146-986b-0d59ecc46368",
+        "resource": {
+          "resourceType": "Observation",
+          "id": "385d737e-63dc-5146-986b-0d59ecc46368",
+          "status": "final",
+          "code": {
+            "text": "CYP2D6 effective phenotype (medication-adjusted)"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "derivedFrom": [
+            {
+              "reference": "urn:uuid:10edb388-451a-5af6-b621-f7a48b89506c"
+            }
+          ],
+          "component": [
+            {
+              "code": {
+                "text": "Genetic phenotype (preserved separately)"
+              },
+              "valueString": "poor"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion state"
+              },
+              "valueString": "resolved"
+            },
+            {
+              "code": {
+                "text": "Phenoconversion applied"
+              },
+              "valueBoolean": false
+            },
+            {
+              "code": {
+                "text": "Effective activity score"
+              },
+              "valueDecimal": 0.0
+            }
+          ],
+          "note": [],
+          "valueString": "poor"
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:a010a05a-2d9d-56dc-9f3a-137bced7be9d",
+        "resource": {
+          "resourceType": "MedicationRequest",
+          "id": "a010a05a-2d9d-56dc-9f3a-137bced7be9d",
+          "status": "draft",
+          "intent": "proposal",
+          "medicationCodeableConcept": {
+            "text": "codeine"
+          },
+          "subject": {
+            "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+          },
+          "supportingInformation": [
+            {
+              "reference": "urn:uuid:385d737e-63dc-5146-986b-0d59ecc46368"
+            }
+          ],
+          "reasonReference": [
+            {
+              "reference": "urn:uuid:385d737e-63dc-5146-986b-0d59ecc46368"
+            }
+          ],
+          "note": [
+            {
+              "text": "VEDA recommendation_action: recommendation_provided."
+            },
+            {
+              "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+            },
+            {
+              "text": "Evidence classification of the selected sourced row: Strong. This is the row's own classification, not a probability and not a confidence score."
+            },
+            {
+              "text": "Effective phenotype used for this recommendation: poor (effective activity score: 0.0). Genetic phenotype, preserved separately: poor."
+            },
+            {
+              "text": "Evidence: cpic_guideline row_id=4 (source_class=cpic_guideline) — CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype (NCBI Bookshelf NBK100662, Table 2); row content: indication=analgesia, phenotype=poor"
+            },
+            {
+              "text": "Sourced recommendation text (verbatim): Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol option."
+            },
+            {
+              "text": "Ancestry evidence coverage (data-availability disclosure only; it never alters the phenotype or this recommendation): status=sparse — Reference allele frequency data for this diplotype is sparse for the selected ancestry group. Interpret with caution."
+            }
+          ],
+          "dosageInstruction": [
+            {
+              "text": "Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol option."
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

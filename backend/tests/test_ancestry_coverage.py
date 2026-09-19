@@ -635,3 +635,54 @@ class TestDisclosureOnlyInvariants:
         blob = "\n".join(coverage.detail + coverage.reasoning_entries)
         assert "18" not in blob  # the European *4 frequency range (18-22)
         assert coverage.detail == [WORDING_COVERED]
+        # The seed citation itself embeds "reports 18% average in European
+        # subjects; ... CSV frequency_percent: 18-22", so it must NOT be
+        # echoed into the trace either — a population frequency beside an
+        # individual's genotype is the inference §6.3 forbids.
+        assert "Gaedigk" not in blob
+        assert "%" not in blob
+
+    def test_ancestry_trace_entry_identifies_the_row_it_cited(self):
+        """The trace must say WHICH allele and group the cited row describes.
+
+        A bare row id is not auditable: a reader cannot tell whether that row
+        belongs to this allele, this ancestry group, or neither.
+        """
+        coverage = evaluate_ancestry_coverage(
+            gene="CYP2D6", diplotype_str="*4/*4", ancestry_input="East Asian"
+        )
+        assert len(coverage.reasoning_entries) == 1
+        entry = coverage.reasoning_entries[0]
+        assert entry.startswith("ancestry flag:")
+        assert "ancestry_allele_frequency row id: 3" in entry
+        assert "gene=CYP2D6" in entry
+        assert "allele=*4" in entry
+        assert "ancestry_group=East Asian" in entry
+        assert "is_data_sparse=true" in entry
+        assert "source_class=ancestry_frequency_literature" in entry
+
+    def test_unresolved_allele_entry_names_the_absence(self):
+        """A missing row is disclosed as an absence — no row id is invented."""
+        coverage = evaluate_ancestry_coverage(
+            gene="CYP2D6", diplotype_str="*5/*5", ancestry_input="European"
+        )
+        assert coverage.status == "no_data"
+        assert coverage.matched_row_ids == []
+        assert coverage.unresolved_alleles == ["*5"]
+        joined = "\n".join(coverage.reasoning_entries)
+        assert "no ancestry_allele_frequency row" in joined
+        assert "allele=*5" in joined
+        assert "no frequency invented" in joined
+        # No row id may be fabricated for the allele that has no row.
+        assert "row id:" not in joined
+
+    def test_source_class_travels_with_every_ancestry_entry(self):
+        """Every ancestry entry states its epistemic-weight class (§6.6)."""
+        for diplotype in ("*4/*4", "*5/*5", "*1/*4"):
+            coverage = evaluate_ancestry_coverage(
+                gene="CYP2D6", diplotype_str=diplotype, ancestry_input="European"
+            )
+            assert coverage.reasoning_entries, diplotype
+            for entry in coverage.reasoning_entries:
+                assert entry.startswith("ancestry flag:"), entry
+                assert "source_class=ancestry_frequency_literature" in entry, entry

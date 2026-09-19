@@ -547,10 +547,12 @@ class TestG12TerbinafineHardBlock:
 
 
 # ===========================================================================
-# Range-valued activity score (*1/*1xN, '>2.25') + moderate inhibitor:
-# adjustment is skipped, and the engine's skip warning must reach the
-# /recommend response as a structured interaction_warnings field
-# (same shape as /phenoconvert).
+# Range-valued activity score (*1/*1xN, '>2.25') + a value-dependent
+# (moderate) inhibitor: the interaction cannot be resolved without the base
+# score, so the pipeline degrades to the explicit typed 'insufficient_data'
+# clinical state rather than reporting the unadjusted genetic band as if it
+# were the effective one (Prompt 4 clinical state model + safety boundary).
+# The engine's evidence-gap disclosure still reaches the API.
 # ===========================================================================
 
 RANGE_AS_INPUT = {
@@ -561,34 +563,68 @@ RANGE_AS_INPUT = {
 }
 
 
-class TestRangeActivityScoreDisclosureExposed:
-    """Range-valued activity score: skip adjustment, disclose via the API."""
+class TestRangeActivityScoreUnresolvedInteraction:
+    """Range score + moderate inhibitor ⇒ typed 'insufficient_data' state.
 
-    def test_range_score_warning_exposed_http(self, client: TestClient):
+    Supplementary behaviour test (not a GOLDEN_CASES.md case): GOLDEN_CASES.md
+    does not define this payload, so no golden expectation is being changed.
+    """
+
+    def test_recommend_degrades_to_insufficient_data(self, client: TestClient):
         resp = client.post("/api/v1/recommend", json=RANGE_AS_INPUT)
+        assert resp.status_code == 422
+        body = resp.json()
+        assert body["error"] == "insufficient_data"
+        # The evidence gap is named (caller's own input); no dosing output exists.
+        assert "duloxetine" in body["message"]
+        assert not body.get("recommendation")
+        assert not body.get("effective_phenotype")
+        assert not body.get("evidence_level")
+        assert "genetic_phenotype" not in body
+
+    def test_engine_reports_typed_state_evidence_gap_and_preserved_genotype(self):
+        dip = call_diplotype("CYP2D6", "*1/*1xN")
+        result = apply_phenoconversion(
+            gene=dip.gene,
+            genetic_phenotype=dip.genetic_phenotype,
+            genetic_activity_score=dip.activity_score,
+            active_medications=["duloxetine"],
+        )
+        # --- Typed, machine-readable state (never prose to be parsed) ---
+        assert result.effective_state == "insufficient_data"
+        assert result.unresolved_reasons
+        # --- Genetic side preserved and distinct from the effective side ---
+        assert result.genetic_phenotype == "ultrarapid"
+        assert result.genetic_activity_score is None
+        assert result.effective_phenotype != result.genetic_phenotype
+        # --- No definite band, no adjustment claimed, no applied edge ---
+        assert result.effective_activity_score is None
+        assert result.phenoconversion_applied is False
+        assert result.contributing_edges == []
+        # --- Evidence gap disclosed, citing the seed row ---
+        assert len(result.interaction_warnings) == 1
+        warning = result.interaction_warnings[0]
+        assert "duloxetine" in warning
+        assert "range/undefined" in warning
+        assert warning.count("duloxetine") == 1  # not duplicated unexpectedly
+        joined = "\n".join(result.reasoning_path)
+        assert "enzyme_interaction_reference" in joined
+        assert "cannot be resolved rather than guessed" in joined
+        assert "insufficient_data" in joined
+
+    def test_no_interaction_at_a_range_score_stays_resolved(self, client: TestClient):
+        """The escalation is conditional on an unresolved interaction: with no
+        medications the range score is still the exact baseline."""
+        resp = client.post(
+            "/api/v1/recommend",
+            json={**RANGE_AS_INPUT, "active_medications": []},
+        )
         assert resp.status_code == 200
         body = resp.json()
-
-        # --- No phenoconversion: range score is never coerced to a number ---
-        assert body["phenoconversion_applied"] is False
-        assert body["effective_activity_score"] is None
-        assert body["genetic_activity_score"] is None
+        assert body["effective_state"] == "resolved"
         assert body["genetic_phenotype"] == "ultrarapid"
-        assert body["effective_phenotype"] == body["genetic_phenotype"]
-        assert body["contributing_edges"] == []
-
-        # --- Structured warning field, same shape as /phenoconvert ---
-        assert isinstance(body["interaction_warnings"], list)
-        assert len(body["interaction_warnings"]) == 1
-        warning = body["interaction_warnings"][0]
-        assert "duloxetine" in warning
-        assert "range" in warning  # range/undefined activity score disclosure
-        assert warning.count("duloxetine") == 1  # not duplicated unexpectedly
-
-        # --- Reasoning-path disclosure still present (AGENTS.md Rule #3) ---
-        joined = "\n".join(body["reasoning_path"])
-        assert "enzyme_interaction_reference" in joined
-        assert "adjustment skipped rather than guessed" in joined
+        assert body["effective_phenotype"] == "ultrarapid"
+        assert body["phenoconversion_applied"] is False
 
 
 # ===========================================================================
@@ -596,12 +632,21 @@ class TestRangeActivityScoreDisclosureExposed:
 # surfaces as a structured interaction_warning in /recommend — warning only,
 # with genetic/effective phenotype and activity scores untouched
 # (audit finding D: no CYP2D6 arithmetic on CYP2C19).
+#
+# NOTE (foundation audit): this payload now carries indication='ACS/PCI'
+# because DATA_MODEL_ADDENDUM.md §3 makes indication REQUIRED for
+# CYP2C19 + clopidogrel (indication-specific CPIC branches). The previous
+# payload omitted it and only passed because the composer silently defaulted
+# to the ACS/PCI branch — behavior the addendum forbids (a required-
+# indication omission must return 422 indication_required). Regression
+# coverage for that contract lives in test_foundation_regression.py.
 # ===========================================================================
 
 CYP2C19_OMEPRAZOLE_INPUT = {
     "gene": "CYP2C19",
     "genotype_input": "*1/*1",
     "target_drug": "clopidogrel",
+    "indication": "ACS/PCI",
     "active_medications": ["omeprazole"],
 }
 

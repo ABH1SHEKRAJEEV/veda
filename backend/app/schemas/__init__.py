@@ -6,9 +6,16 @@ from app.schemas.diplotype import (  # noqa: F401
     GenericErrorResponse,
     UnsupportedDiplotypeResponse,
 )
+from app.schemas.errors import (  # noqa: F401
+    ConflictingSourceDataResponse,
+    UnsupportedGeneResponse,
+)
+from app.schemas.phenoconvert import (  # noqa: F401
+    PhenoconvertRequest,
+    PhenoconvertResponse,
+)
 from app.schemas.recommend import (  # noqa: F401
     AmbiguousRecommendationResponse,
-    ConflictingSourceDataResponse,
     RecommendRequest,
     RecommendationResponse,
     UnsupportedRecommendationResponse,

@@ -7,7 +7,12 @@ input validation before any business logic runs (AGENTS.md Rule #8).
 from __future__ import annotations
 
 from typing import List, Optional
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
+
+# Shared error contracts live in one place (schemas/errors.py) so the OpenAPI
+# document exposes exactly one component per error shape. Re-exported here for
+# backward compatibility with existing importers.
+from app.schemas.errors import GenericErrorResponse  # noqa: F401
 
 
 # ---------------------------------------------------------------------------
@@ -15,7 +20,18 @@ from pydantic import BaseModel, field_validator
 # ---------------------------------------------------------------------------
 
 class DiplotypeRequest(BaseModel):
-    """Request body for POST /api/v1/diplotype."""
+    """
+    Request body for POST /api/v1/diplotype.
+
+    `extra="forbid"` (AGENTS.md Rule #8, SECURITY.md "strict validation"): an
+    unrecognised field is rejected rather than silently ignored. Pydantic's
+    default would accept a misspelled clinical field and drop it, letting a
+    request proceed with a *different* clinical meaning than the caller
+    intended — for `active_medications` that silently removes every medication
+    from the phenoconversion input.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     gene: str
     genotype_input: str
@@ -71,12 +87,24 @@ class AmbiguousDiplotypeResponse(BaseModel):
 
     Returned when the supplied genotype maps to multiple possible diplotypes
     and no single confident answer can be given (AGENTS.md Rule #2).
+
+    The structured ambiguity object (DATA_MODEL_ADDENDUM.md §1) is exposed here
+    additively: `ambiguous_alternatives` is retained unchanged for existing
+    API_SPEC consumers, while `ambiguity_type` / `candidate_diplotypes` /
+    `candidate_phenotypes` / `recommendation_action` let a client tell a
+    hard-blocked `indeterminate` call apart from a `candidate_set` that is
+    flagged but resolvable — and read the sourced candidate phenotypes instead
+    of prose alone.
     """
 
     gene: str
     is_ambiguous: bool = True
     ambiguous_alternatives: List[str]
     message: str
+    ambiguity_type: Optional[str] = None
+    candidate_diplotypes: List[str] = []
+    candidate_phenotypes: List[str] = []
+    recommendation_action: Optional[str] = None
 
 
 class UnsupportedDiplotypeResponse(BaseModel):
@@ -90,11 +118,4 @@ class UnsupportedDiplotypeResponse(BaseModel):
     gene: str
     genotype_input: str
     error: str = "unsupported_combination"
-    message: str
-
-
-class GenericErrorResponse(BaseModel):
-    """Generic 4xx/5xx error (no stack traces, no internal paths)."""
-
-    error: str
     message: str

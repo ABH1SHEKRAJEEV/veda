@@ -10,74 +10,49 @@ rather than guessed (AGENTS.md Rules #2, #15).
 
 genetic_phenotype is echoed unchanged; effective_phenotype is a separate
 output field (AGENTS.md Rule #4).
+
+The response also carries a typed `effective_state`. When an interaction is
+identified but its effect cannot be resolved with the sourced rules, the state
+is 'insufficient_data' and `effective_phenotype` is the canonical
+'indeterminate' term rather than the unadjusted genetic phenotype — this
+endpoint reports the engine faithfully (it is the phenoconversion probe); the
+/recommend pipeline is the one that hard-blocks a dosing action from such a
+state.
 """
 from __future__ import annotations
 
-from typing import List, Optional
-from pydantic import BaseModel, field_validator
+import logging
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from app.schemas.errors import (
+    ConflictingSourceDataResponse,
+    GenericErrorResponse,
+    UnsupportedGeneResponse,
+)
+from app.schemas.phenoconvert import PhenoconvertRequest, PhenoconvertResponse
 from app.services.phenoconversion_engine import (
     ConflictingSourceDataError,
     apply_phenoconversion,
+    known_enzymes,
+    known_medications_for_enzyme,
     score_to_band,
 )
 
+# Sourced phenotype vocabulary (star_alleles.csv metabolizer_phenotype
+# values; 'indeterminate' included so engine-level disclosure stays possible).
+_ALLOWED_PHENOTYPES = {
+    "poor",
+    "intermediate",
+    "normal",
+    "rapid",
+    "ultrarapid",
+    "indeterminate",
+}
+
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
-
-
-class PhenoconvertRequest(BaseModel):
-    """Request body for POST /api/v1/phenoconvert (API_SPEC.md)."""
-
-    gene: str
-    genetic_phenotype: str
-    active_medications: List[str] = []
-    genetic_activity_score: Optional[float] = None
-
-    @field_validator("gene", "genetic_phenotype")
-    @classmethod
-    def _non_empty(cls, v: str) -> str:
-        v = v.strip()
-        if not v:
-            raise ValueError("must not be empty")
-        return v
-
-    @field_validator("active_medications")
-    @classmethod
-    def _meds_non_empty_items(cls, v: List[str]) -> List[str]:
-        cleaned = [m.strip() for m in v]
-        if any(not m for m in cleaned):
-            raise ValueError("active_medications entries must not be empty")
-        return cleaned
-
-
-class PhenoconvertResponse(BaseModel):
-    """Successful phenoconversion (HTTP 200)."""
-
-    gene: str
-    genetic_phenotype: str
-    effective_phenotype: str
-    genetic_activity_score: Optional[float]
-    effective_activity_score: Optional[float]
-    phenoconversion_applied: bool
-    contributing_edges: List[dict]
-    interaction_warnings: List[str]
-    reasoning_path: List[str]
-
-
-class ConflictingSourceDataResponse(BaseModel):
-    """Explicit conflict-disclosure (HTTP 409) — G12."""
-
-    error: str = "conflicting_source_data"
-    message: str
-
-
-class GenericErrorResponse(BaseModel):
-    """Generic 4xx/5xx error (no stack traces, no internal paths)."""
-
-    error: str
-    message: str
 
 
 @router.post(
@@ -86,8 +61,15 @@ class GenericErrorResponse(BaseModel):
     response_model=PhenoconvertResponse,
     responses={
         200: {"model": PhenoconvertResponse},
-        409: {"model": ConflictingSourceDataResponse},
         400: {"model": GenericErrorResponse},
+        # Declared explicitly so the generated schema matches runtime behaviour:
+        # main.py overrides FastAPI's default 422 handler to the generic
+        # {error, message} body, so advertising `HTTPValidationError` would be
+        # wrong, and 404/500 were previously undocumented entirely.
+        404: {"model": UnsupportedGeneResponse},
+        409: {"model": ConflictingSourceDataResponse},
+        422: {"model": GenericErrorResponse},
+        500: {"model": GenericErrorResponse},
     },
 )
 async def phenoconvert(request: PhenoconvertRequest) -> JSONResponse:
@@ -95,6 +77,54 @@ async def phenoconvert(request: PhenoconvertRequest) -> JSONResponse:
     try:
         gene_upper = request.gene.strip().upper()
         score = request.genetic_activity_score
+
+        # --- Server-side whitelists (AGENTS.md Rule #8): gene and phenotype
+        # --- against the reference vocabulary, medications against the
+        # --- enzyme-interaction reference. Unknown values are rejected —
+        # --- never silently treated as 'no interaction'. ---
+        # An unknown gene means there is no sourced resource to answer about,
+        # so it is a 404 `unsupported_combination` — consistent with
+        # /diplotype and /recommend (API_SPEC.md: "Unsupported gene/drug
+        # combinations return an explicit unsupported_combination response").
+        # A *value* outside the vocabulary (phenotype, medication) stays a 400.
+        if gene_upper not in known_enzymes():
+            return JSONResponse(
+                status_code=404,
+                content=UnsupportedGeneResponse(
+                    gene=request.gene,
+                    message=(
+                        f"Gene '{request.gene}' is not present in the "
+                        f"enzyme-interaction reference table. No phenotype "
+                        f"adjustment can be computed without a sourced "
+                        f"reference row."
+                    ),
+                ).model_dump(),
+            )
+        if request.genetic_phenotype.strip().lower() not in _ALLOWED_PHENOTYPES:
+            return JSONResponse(
+                status_code=400,
+                content=GenericErrorResponse(
+                    error="invalid_input",
+                    message=(
+                        "genetic_phenotype must be one of the supported "
+                        "phenotype categories"
+                    ),
+                ).model_dump(),
+            )
+        known_meds = known_medications_for_enzyme(gene_upper)
+        for med in request.active_medications:
+            if med.strip().lower() not in known_meds:
+                return JSONResponse(
+                    status_code=400,
+                    content=GenericErrorResponse(
+                        error="invalid_input",
+                        message=(
+                            f"medication '{med}' is not in the "
+                            f"enzyme-interaction reference whitelist for "
+                            f"gene '{request.gene}'."
+                        ),
+                    ).model_dump(),
+                )
 
         # Phenotype-only input for CYP2D6: the strong rule is deterministic
         # without a base score (activity score → 0 → poor band); moderate
@@ -144,17 +174,21 @@ async def phenoconvert(request: PhenoconvertRequest) -> JSONResponse:
                 gene=result.gene,
                 genetic_phenotype=result.genetic_phenotype,
                 effective_phenotype=result.effective_phenotype,
+                effective_state=result.effective_state,
                 genetic_activity_score=result.genetic_activity_score,
                 effective_activity_score=result.effective_activity_score,
                 phenoconversion_applied=result.phenoconversion_applied,
                 contributing_edges=[e.to_dict() for e in result.contributing_edges],
                 interaction_warnings=result.interaction_warnings,
+                unresolved_reasons=result.unresolved_reasons,
                 reasoning_path=result.reasoning_path,
             ).model_dump(),
         )
 
     except Exception:
-        # Do not leak internal errors (API_SPEC.md error handling)
+        # Generic to the client (API_SPEC.md error handling: no stack traces,
+        # paths or internal detail) but diagnosable server-side (Prompt 7 §4).
+        logger.exception("Unhandled error in /phenoconvert")
         return JSONResponse(
             status_code=500,
             content=GenericErrorResponse(

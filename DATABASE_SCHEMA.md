@@ -93,3 +93,34 @@ create policy "insert_own_queries_only" on query_log
 - All reference tables are populated via version-controlled Supabase migrations, never manual dashboard edits (AGENTS.md Rule #10).
 - No table stores directly identifying patient information — `query_log` stores only genotype/medication inputs and derived results, scoped to the authenticated session's `user_id`.
 - The service-role key (which bypasses RLS) is never used by the frontend and only used server-side where absolutely necessary, per `SECURITY.md`.
+
+## Reconciliation note (foundation audit)
+
+The SQL above is the baseline schema. Migration `20260910000001` adds the
+following columns/table so the authoritative CSVs (and
+`DATA_MODEL_ADDENDUM.md`, which wins where it conflicts with this file) are
+represented **without information loss**. `verify_seed.py` enforces the 1:1
+CSV↔migration correspondence:
+
+- `star_allele_reference`: `activity_score_text text` (verbatim CPIC activity
+  score, incl. the `>2.25` range form and NULL where the source is blank),
+  plus `candidate_diplotypes text[]` / `candidate_phenotypes text[]`
+  (addendum §1 structured ambiguity). The phenotype check constraint is
+  extended with `indeterminate` — a sourced CPIC state (CYP2D6 `*1/*22`),
+  which downstream code MUST hard-block (addendum §1); it is not a guessed
+  standard band.
+- `enzyme_interaction_reference`: `phenotype_shift_rule text` (addendum §2
+  machine-readable rule column; also carries the verbatim
+  `BLOCKED-CONFLICTING` terbinafine marker, which the strength check
+  constraint admits explicitly).
+- `cpic_guideline`: `indication text` (addendum §3 — required for pairs with
+  indication-specific branches) and `source_class text` (addendum §4).
+- `ancestry_allele_frequency`: `frequency_percent_text text` (verbatim string
+  ranges such as `18-22` / `<1`; addendum §6.1). `frequency` / `sample_size`
+  stay NULL — no cited source provides numeric values.
+- `warfarin_dosing_table` (new table, addendum §5): 19 Table A rows (FDA
+  mg/day matrix, `source_class=fda_label`) + 7 Table B rows (DPWG percentage
+  reductions, `source_class=dpwg_guideline`), distinguished by
+  `table_name in ('A','B')`. The two tables are never merged into one number
+  without `source_class='computed_from_dpwg'` labeling. RLS: public
+  read-only, same as the other reference tables.
