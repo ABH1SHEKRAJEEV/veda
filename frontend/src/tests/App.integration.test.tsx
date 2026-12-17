@@ -20,7 +20,9 @@ import {
   INSUFFICIENT_DATA_BODY,
   UNSUPPORTED_RECOMMENDATION_BODY,
   recommendationWith,
+  requestPath,
 } from './fixtures'
+import { renderApp } from './renderApp'
 
 /** The normal-band codeine row: what the API returns when nothing shifted the score. */
 const UNADJUSTED: RecommendationResponse = recommendationWith({
@@ -40,7 +42,7 @@ function stubFetch(options: StubOptions = {}) {
   const calls: Array<{ path: string; body: Record<string, unknown> }> = []
 
   const impl = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const path = new URL(String(input)).pathname
+    const path = requestPath(input)
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
     calls.push({ path, body })
 
@@ -82,9 +84,9 @@ async function completeSelection() {
 }
 
 describe('App — information hierarchy', () => {
-  it('numbers the clinical chain in order, from input to recommendation', () => {
+  it('numbers the clinical chain in order, from input to recommendation', async () => {
     stubFetch()
-    render(<App />)
+    await renderApp()
 
     const headings = screen
       .getAllByRole('heading', { level: 2 })
@@ -98,16 +100,30 @@ describe('App — information hierarchy', () => {
     expect(headings[5]).toMatch(/^Step 6.*Recommendation/)
   })
 
-  it('renders the prototype-status banner before any result', () => {
+  it('opens on the prototype gate, before any result, with the workflow behind it', () => {
     stubFetch()
     render(<App />)
-    expect(screen.getByRole('note', { name: /Prototype status/i })).toBeInTheDocument()
-    expect(screen.getByText(/not clinically validated/i)).toBeInTheDocument()
+
+    // The notice takes the whole screen until it is closed, and what it says is
+    // unchanged, word for word.
+    const gate = screen.getByRole('dialog', { name: 'Prototype status' })
+    expect(gate).toHaveAttribute('aria-modal', 'true')
+    expect(gate).toHaveTextContent('Research prototype \u2014 not clinically validated.')
+    expect(gate).toHaveTextContent('must not be used to make prescribing decisions')
+    expect(screen.getByRole('button', { name: 'Close notice' })).toHaveFocus()
+
+    // Nothing in the workflow is reachable while the gate is open: the page is
+    // removed from the accessibility tree rather than only dimmed, so neither a
+    // keyboard nor a screen-reader user can get past the notice.
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('aria-hidden', 'true')
+    expect(
+      screen.queryByRole('button', { name: 'Expand clinical workspace' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('exposes a live region announcing the current clinical state', () => {
+  it('exposes a live region announcing the current clinical state', async () => {
     stubFetch()
-    render(<App />)
+    await renderApp()
     const announcer = screen.getByTestId('status-announcer')
     expect(announcer).toHaveAttribute('aria-live', 'polite')
     expect(announcer).toHaveTextContent('No request yet')
@@ -115,9 +131,9 @@ describe('App — information hierarchy', () => {
 })
 
 describe('App — states reachable from the real input flow', () => {
-  it('idle: pristine form sends no request and shows no fake result', () => {
+  it('idle: pristine form sends no request and shows no fake result', async () => {
     const calls = stubFetch()
-    render(<App />)
+    await renderApp()
 
     expect(screen.getByTestId('state-idle')).toBeInTheDocument()
     expect(calls).toHaveLength(0)
@@ -126,7 +142,7 @@ describe('App — states reachable from the real input flow', () => {
 
   it('empty: a partial selection names what is still required', async () => {
     const calls = stubFetch()
-    render(<App />)
+    await renderApp()
 
     const user = userEvent.setup()
     await user.selectOptions(screen.getByLabelText('Gene'), 'CYP2D6')
@@ -138,7 +154,7 @@ describe('App — states reachable from the real input flow', () => {
 
   it('recommendation: the full chain populates genetic → effective → recommendation', async () => {
     stubFetch()
-    render(<App />)
+    await renderApp()
 
     await completeSelection()
 
@@ -166,7 +182,7 @@ describe('App — states reachable from the real input flow', () => {
 
   it('adding a medication recomputes and shifts the effective phenotype only', async () => {
     stubFetch()
-    render(<App />)
+    await renderApp()
     const user = await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('card-recommendation')).toBeInTheDocument())
@@ -192,7 +208,7 @@ describe('App — states reachable from the real input flow', () => {
 
   it('removing a medication recomputes back, keeping the genetic phenotype stable', async () => {
     stubFetch()
-    render(<App />)
+    await renderApp()
     const user = await completeSelection()
 
     await user.selectOptions(screen.getByLabelText('Add medication'), 'bupropion')
@@ -225,7 +241,7 @@ describe('App — no dosing recommendation (200 with a sourced declination)', ()
       }),
     })
 
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('card-no-recommendation')).toBeInTheDocument())
@@ -271,7 +287,7 @@ describe('App — non-answer states never look like a recommendation', () => {
         vi.stubGlobal(
           'fetch',
           vi.fn(async (input: RequestInfo | URL) => {
-            const path = new URL(String(input)).pathname
+            const path = requestPath(input)
             const payload = path.endsWith('/diplotype')
               ? AMBIGUOUS_DIPLOTYPE_BODY
               : AMBIGUOUS_RECOMMENDATION_BODY
@@ -283,7 +299,7 @@ describe('App — non-answer states never look like a recommendation', () => {
         )
       }
 
-      render(<App />)
+      await renderApp()
       await completeSelection()
 
       await waitFor(() => expect(screen.getByTestId(scenario.testId)).toBeInTheDocument())
@@ -303,7 +319,7 @@ describe('App — non-answer states never look like a recommendation', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        const path = new URL(String(input)).pathname
+        const path = requestPath(input)
         if (path.endsWith('/diplotype')) return json(DIPLOTYPE_NORMAL)
         // Only the first /recommend call fails; the retry must succeed.
         if (recommendAttempts++ === 0) throw new TypeError('Failed to fetch')
@@ -311,7 +327,7 @@ describe('App — non-answer states never look like a recommendation', () => {
       }),
     )
 
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('state-network_error')).toBeInTheDocument())
@@ -337,7 +353,7 @@ describe('App — non-answer states never look like a recommendation', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        const path = new URL(String(input)).pathname
+        const path = requestPath(input)
         if (path.endsWith('/diplotype')) return json(DIPLOTYPE_NORMAL)
         recommendCalls += 1
         if (recommendCalls > 1) await gate
@@ -345,7 +361,7 @@ describe('App — non-answer states never look like a recommendation', () => {
       }),
     )
 
-    render(<App />)
+    await renderApp()
     const user = await completeSelection()
     await waitFor(() => expect(screen.getByTestId('card-recommendation')).toBeInTheDocument())
 
@@ -380,7 +396,7 @@ describe('App — non-answer states never look like a recommendation', () => {
         },
       }),
     })
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('state-validation_error')).toBeInTheDocument())
@@ -395,7 +411,7 @@ describe('App — non-answer states never look like a recommendation', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const path = new URL(String(input)).pathname
+        const path = requestPath(input)
         const headers = { 'Content-Type': 'application/json' }
         if (path.endsWith('/diplotype')) {
           return new Response(JSON.stringify(DIPLOTYPE_NORMAL), { status: 200, headers })
@@ -415,7 +431,7 @@ describe('App — non-answer states never look like a recommendation', () => {
       }),
     )
 
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('state-indication_required')).toBeInTheDocument())
@@ -435,7 +451,7 @@ describe('App — non-answer states never look like a recommendation', () => {
 describe('App — what-if comparison is the real engine, asked a second time', () => {
   it('re-runs the authoritative query with no medications and reports what changed', async () => {
     const calls = stubFetch()
-    render(<App />)
+    await renderApp()
     const user = await completeSelection()
 
     await user.selectOptions(screen.getByLabelText('Add medication'), 'bupropion')

@@ -32,6 +32,16 @@ function interactionRow(
   }
 }
 
+function guidelineRow(): EvidenceSource {
+  return {
+    kind: 'cpic_guideline',
+    row_id: '4',
+    source_class: 'cpic_guideline',
+    citation: 'CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype',
+    fields: { gene: 'CYP2D6', drug: 'codeine', phenotype: 'poor' },
+  }
+}
+
 interface Overrides {
   gene?: string
   geneticPhenotype?: string | null
@@ -43,6 +53,7 @@ interface Overrides {
   recommendationAction?: RecommendationAction | null
   queryState?: CascadeQueryState
   warnings?: string[]
+  targetDrug?: string | null
 }
 
 function renderGraph(overrides: Overrides = {}) {
@@ -253,6 +264,54 @@ describe('CascadeGraph — resilience (Prompt 10 §7)', () => {
 
     renderGraph(props)
     expect(screen.getByTestId('cascade-svg').outerHTML).toBe(firstSvg)
+  })
+
+  it('draws the evaluated drug as a recommendation basis, not as a perpetrator', () => {
+    renderGraph({
+      targetDrug: 'codeine',
+      evidenceSources: [interactionRow('bupropion'), guidelineRow()],
+    })
+
+    expect(screen.getByTestId('cascade-node-target-drug')).toBeInTheDocument()
+    expect(screen.getByTestId('cascade-edge-edge:recommendation_basis:4')).toBeInTheDocument()
+
+    const relationships = screen.getByTestId('cascade-relationships')
+    expect(relationships).toHaveTextContent('CPIC guideline')
+    // The guideline row the edge came from is named, not left implicit.
+    expect(relationships).toHaveTextContent('evidence row 4')
+  })
+
+  it('states each node\'s provenance, including the guideline row behind the target drug', () => {
+    renderGraph({
+      targetDrug: 'codeine',
+      evidenceSources: [interactionRow('bupropion'), guidelineRow()],
+    })
+
+    const nodes = screen.getByTestId('cascade-nodes')
+    expect(nodes).toHaveTextContent('Target drug: codeine')
+    expect(nodes).toHaveTextContent('CPIC guideline row for CYP2D6 / codeine')
+    expect(nodes).toHaveTextContent('phenotype band poor')
+    expect(nodes).not.toHaveTextContent('undefined')
+  })
+
+  it('never draws the evaluated drug as an active medication', () => {
+    renderGraph({
+      targetDrug: 'codeine',
+      evidenceSources: [interactionRow('bupropion'), guidelineRow()],
+    })
+
+    // No medication node, no interaction row and no selection affordance for the
+    // evaluated drug: it did not phenoconvert anything.
+    expect(screen.queryByTestId('cascade-node-medication:codeine')).not.toBeInTheDocument()
+    expect(screen.getByTestId('cascade-node-target-drug')).not.toHaveAttribute('role')
+    expect(screen.getByTestId('cascade-interactions')).not.toHaveTextContent('codeine')
+  })
+
+  it('draws no target-drug element when the API returned no guideline row', () => {
+    renderGraph({ targetDrug: 'codeine', evidenceSources: [interactionRow('bupropion')] })
+
+    expect(screen.queryByTestId('cascade-node-target-drug')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('cascade-edge-edge:recommendation_basis:4')).not.toBeInTheDocument()
   })
 
   it('handles a very long diagram label by keeping the full text in the table', () => {

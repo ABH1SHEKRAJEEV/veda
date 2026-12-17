@@ -116,11 +116,16 @@ export const TARGET_DRUGS_BY_GENE: Readonly<Record<string, readonly ReferenceOpt
  */
 export const INDICATIONS_BY_GENE_DRUG: Readonly<Record<string, readonly ReferenceOption[]>> = {
   'CYP2D6|codeine': [{ value: 'analgesia', label: 'analgesia' }],
+  // The three indication families CPIC 2022 actually publishes for
+  // clopidogrel: Table 2's "ACS and/or PCI" and "non-ACS, non-PCI
+  // cardiovascular" columns, and Table 3's neurovascular indications. The
+  // former "other cardiovascular" option was sourced to a non-CPIC (UK
+  // CERSI) guideline and has been removed: offering it would select an
+  // indication the CPIC seed table does not carry.
   'CYP2C19|clopidogrel': [
     { value: 'ACS/PCI', label: 'ACS/PCI' },
     { value: 'non-ACS/non-PCI', label: 'non-ACS/non-PCI' },
     { value: 'neurovascular/stroke/TIA', label: 'neurovascular/stroke/TIA' },
-    { value: 'other cardiovascular', label: 'other cardiovascular' },
   ],
 }
 

@@ -12,8 +12,22 @@
  * locally (that file is git-ignored).
  */
 
-/** Vite exposes only `VITE_`-prefixed variables to browser code. */
-const DEFAULT_DEV_API_BASE_URL = 'http://localhost:8000/api/v1'
+/**
+ * Same-origin base path — `/api/v1`, not an absolute URL.
+ *
+ * VEDA is reached from ONE origin in both local modes:
+ *  - unified: the backend serves the built UI and the API (`python run.py`),
+ *    so the API really is at `/api/v1` on that origin;
+ *  - dev: `npm run dev` proxies `/api` to the backend (vite.config.ts), so the
+ *    browser still only ever calls its own origin.
+ *
+ * A relative base therefore needs no CORS configuration at all, which matters
+ * because the backend disables CORS unless ALLOWED_ORIGIN names the real
+ * frontend origin (SECURITY.md). Set `VITE_API_BASE_URL` to an absolute
+ * http(s) URL only to call a backend on a *different* origin (e.g. a deployed
+ * API), which does require the backend's ALLOWED_ORIGIN to name this frontend.
+ */
+const DEFAULT_API_BASE_URL = '/api/v1'
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -24,12 +38,25 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+/**
+ * A same-origin path (`/api/v1`), or an absolute http(s) origin. The leading
+ * `//` case is excluded: it is protocol-relative and would silently point the
+ * clinical request at whatever host the page came from.
+ */
+function isUsableBaseUrl(value: string): boolean {
+  if (value.startsWith('/')) return !value.startsWith('//')
+  return isHttpUrl(value)
+}
+
 function normalizeBaseUrl(value: string): string {
   return value.replace(/\/+$/, '')
 }
 
 export interface EnvConfig {
-  /** Absolute base URL of the VEDA API, e.g. `http://localhost:8000/api/v1`. */
+  /**
+   * Base URL of the VEDA API: a same-origin path (`/api/v1`, the default) or an
+   * absolute `http(s)://` URL when the API is on another origin.
+   */
   readonly apiBaseUrl: string
   /** Non-fatal configuration problems, surfaced in the UI rather than hidden. */
   readonly warnings: readonly string[]
@@ -49,14 +76,14 @@ function readConfig(): EnvConfig {
   }
 
   const configured = import.meta.env.VITE_API_BASE_URL?.trim()
-  let apiBaseUrl = DEFAULT_DEV_API_BASE_URL
+  let apiBaseUrl = DEFAULT_API_BASE_URL
 
   if (configured) {
-    if (isHttpUrl(configured)) {
+    if (isUsableBaseUrl(configured)) {
       apiBaseUrl = normalizeBaseUrl(configured)
     } else {
       warnings.push(
-        `VITE_API_BASE_URL is not a valid http(s) URL; falling back to ${DEFAULT_DEV_API_BASE_URL}.`,
+        `VITE_API_BASE_URL is not a valid http(s) URL or same-origin path; falling back to ${DEFAULT_API_BASE_URL}.`,
       )
     }
   }

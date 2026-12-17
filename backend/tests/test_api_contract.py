@@ -162,7 +162,8 @@ _LEAK_PATTERNS = (
     "AttributeError",
     "TypeError",
     "Input should be",
-    "loc",
+    '"loc":',
+    "'loc':",
     "sqlalchemy",
     "psycopg",
     "postgres",
@@ -206,6 +207,13 @@ _ALLOWED_ERROR_KEYS = {
     "effective_phenotype",
     "recommendation",
     "evidence_level",
+    "conflict_detected",
+    "entity",
+    "conflict_description",
+    "source_a",
+    "source_a_position",
+    "source_b",
+    "source_b_position",
 }
 
 

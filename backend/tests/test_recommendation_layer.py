@@ -104,13 +104,24 @@ CODEINE = {
     "poor": "Avoid codeine use because of possibility of diminished analgesia. "
     "If opioid use is warranted, consider a non-tramadol option.",
 }
+# Verbatim CPIC 2022 Table 2 / Table 3 cells (PMC9287492).
 CLOPIDOGREL = {
-    "standard": "Use standard dose (75 mg/day).",
-    "intermediate_acs": "Avoid standard-dose clopidogrel. Use prasugrel or "
-    "ticagrelor at standard dose if no contraindication.",
-    "poor_acs": "Avoid clopidogrel. Use prasugrel or ticagrelor at standard "
-    "dose if no contraindication.",
+    "standard": "If considering clopidogrel, use at standard dose (75 mg/day).",
+    "intermediate_acs": "Avoid standard dose (75 mg) clopidogrel if possible. "
+    "Use prasugrel or ticagrelor at standard dose if no contraindication.",
+    "poor_acs": "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at "
+    "standard dose if no contraindication.",
     "um_non_acs": "No recommendation.",
+    "intermediate_neurovascular": "Consider an alternative P2Y12 inhibitor at "
+    "standard dose if clinically indicated and no contraindication. Alternative "
+    "P2Y12 inhibitors not impacted by CYP2C19 genetic variants include ticagrelor "
+    "and ticlopidine; prasugrel is contraindicated in patients with a history of "
+    "stroke or TIA.",
+    "poor_neurovascular": "Avoid clopidogrel if possible. Consider an "
+    "alternative P2Y12 inhibitor at standard dose if clinically indicated and no "
+    "contraindication. Alternative P2Y12 inhibitors not impacted by CYP2C19 "
+    "genetic variants include ticagrelor and ticlopidine; prasugrel is "
+    "contraindicated in patients with a history of stroke or TIA.",
 }
 
 CLINICAL_KEYS = (
@@ -271,7 +282,9 @@ class TestGuidelineMatching:
         codeine = get_pair_guideline_rows("CYP2D6", "codeine")
         clopidogrel = get_pair_guideline_rows("CYP2C19", "clopidogrel")
         assert len(codeine) == 5  # 4 bands + the sourced indeterminate row
-        assert len(clopidogrel) == 8
+        # CPIC 2022 Table 2 + Table 3: 5 phenotypes x 3 sourced indications.
+        # The 15-row matrix is complete; every cell is its own row.
+        assert len(clopidogrel) == 15
         assert len(codeine) + len(clopidogrel) == len(_GL_ROWS)
 
     def test_pair_rows_are_not_truncated_by_a_first_match(self):
@@ -279,8 +292,15 @@ class TestGuidelineMatching:
         rows = get_pair_guideline_rows("CYP2C19", "clopidogrel")
         phenotypes = {r.metabolizer_phenotype for r in rows}
         assert phenotypes == {"ultrarapid", "rapid", "normal", "intermediate", "poor"}
+        # Exactly CPIC's three sourced indication families - ACS/PCI, the
+        # non-ACS non-PCI cardiovascular group, and the neurovascular group.
+        # No non-CPIC "other cardiovascular" branch is carried.
         indications = {r.indication for r in rows}
-        assert len(indications) == 4
+        assert indications == {
+            "ACS/PCI",
+            "non-ACS/non-PCI",
+            "neurovascular/stroke/TIA",
+        }
 
     @pytest.mark.parametrize(
         "phenotype,expected",
@@ -413,7 +433,10 @@ class TestIndicationHandling:
 
     def test_each_sourced_indication_branch_is_selected_exactly(self, client):
         cases = [
+            # --- CPIC 2022 Table 2, ACS and/or PCI column ---
             ("*1/*1", "ACS/PCI", CLOPIDOGREL["standard"], "Strong"),
+            ("*17/*17", "ACS/PCI", CLOPIDOGREL["standard"], "Strong"),
+            ("*1/*17", "ACS/PCI", CLOPIDOGREL["standard"], "Strong"),
             (
                 "*1/*2",
                 "ACS/PCI",
@@ -421,22 +444,32 @@ class TestIndicationHandling:
                 "Strong",
             ),
             ("*2/*2", "ACS/PCI", CLOPIDOGREL["poor_acs"], "Strong"),
-            (
-                "*2/*2",
-                "other cardiovascular",
-                "Avoid clopidogrel where alternatives exist; evidence weaker "
-                "outside ACS/PCI.",
-                "Moderate",
-            ),
+            # --- CPIC 2022 Table 2, non-ACS non-PCI cardiovascular column ---
+            # CPIC assigns UM/RM/IM there the classification "No
+            # recommendation"; only NM and PM carry a branch-specific action.
+            ("*17/*17", "non-ACS/non-PCI", "No recommendation.", "No recommendation"),
+            ("*1/*17", "non-ACS/non-PCI", "No recommendation.", "No recommendation"),
+            ("*1/*1", "non-ACS/non-PCI", CLOPIDOGREL["standard"], "Strong"),
+            ("*1/*2", "non-ACS/non-PCI", "No recommendation.", "No recommendation"),
+            ("*2/*2", "non-ACS/non-PCI", CLOPIDOGREL["poor_acs"], "Moderate"),
+            # --- CPIC 2022 Table 3, neurovascular indications ---
+            ("*17/*17", "neurovascular/stroke/TIA", "No recommendation.", "No recommendation"),
+            ("*1/*17", "neurovascular/stroke/TIA", "No recommendation.", "No recommendation"),
+            ("*1/*1", "neurovascular/stroke/TIA", CLOPIDOGREL["standard"], "Strong"),
             (
                 "*1/*2",
                 "neurovascular/stroke/TIA",
-                "No CPIC recommendation established for this indication. "
-                "Prasugrel carries contraindication considerations in "
-                "stroke/TIA - do not default to the ACS/PCI recommendation.",
-                "No recommendation",
+                CLOPIDOGREL["intermediate_neurovascular"],
+                "Moderate",
+            ),
+            (
+                "*2/*2",
+                "neurovascular/stroke/TIA",
+                CLOPIDOGREL["poor_neurovascular"],
+                "Moderate",
             ),
         ]
+        assert len(cases) == 15, "the clopidogrel matrix must be covered cell by cell"
         for genotype, indication, expected, level in cases:
             body = _recommend(
                 client,
@@ -450,17 +483,24 @@ class TestIndicationHandling:
 
     def test_multiple_applicable_branches_are_not_merged(self):
         rows = get_pair_guideline_rows("CYP2C19", "clopidogrel")
-        # Four distinct indications, each its own row; the "No recommendation."
-        # rows must still be present (they were lost by the old single-branch
-        # lookup).
-        no_rec = [
-            r
-            for r in rows
-            if r.recommendation.startswith(
-                ("No recommendation.", "No CPIC recommendation")
-            )
-        ]
-        assert len(no_rec) == 2
+        # Three distinct indications, each its own row; every "No
+        # recommendation." row must still be present (they were lost by the
+        # old single-branch lookup). CPIC 2022 sources five of them: UM/RM in
+        # the non-ACS non-PCI and neurovascular groups, and IM in the non-ACS
+        # non-PCI group.
+        no_rec = [r for r in rows if r.recommendation == "No recommendation."]
+        assert len(no_rec) == 5
+        assert {(r.metabolizer_phenotype, r.indication) for r in no_rec} == {
+            ("ultrarapid", "non-ACS/non-PCI"),
+            ("rapid", "non-ACS/non-PCI"),
+            ("intermediate", "non-ACS/non-PCI"),
+            ("ultrarapid", "neurovascular/stroke/TIA"),
+            ("rapid", "neurovascular/stroke/TIA"),
+        }
+        # No row may claim a CPIC recommendation for a branch CPIC did not
+        # rate: every "No recommendation." row carries that same strength.
+        for row in no_rec:
+            assert row.evidence_level == "No recommendation"
 
     def test_indication_is_matched_case_insensitively(self, client):
         body = _recommend(
@@ -864,6 +904,136 @@ class TestRecommendationObjectShape:
 # §8 — effective vs genetic phenotype (the central differentiator)
 # ===========================================================================
 
+# ===========================================================================
+# §9 — a found-and-disclosed interaction must travel STRUCTURALLY
+# ===========================================================================
+
+
+class TestDisclosedOnlyInteractionRowsAreStructured:
+    """A sourced row that was FOUND and disclosed must appear in `evidence_sources`.
+
+    Defect this pins: for CYP2C19 the phenoconversion engine raised a warning for
+    each sourced inhibitor row but never recorded the row as a disclosure-only
+    edge. `evidence_sources` is built from contributing_edges +
+    disclosure_only_edges, so the structured row disappeared even though the row
+    had been found and was cited in `reasoning_path`.
+
+    Two reader-visible consequences, both asserted below:
+
+      1. A consumer restricted to structured fields — the graph must never
+         attribute a clinical relationship by substring-matching warning prose —
+         could not distinguish "a sourced row was found and disclosed" from "no
+         row exists". The UI therefore reported esomeprazole/omeprazole, strong
+         CYP2C19 inhibitors with an FDA boxed warning against concomitant use
+         with clopidogrel, as "the API returned no interaction row": a false
+         negative on a labelled risk.
+      2. The closing no-op reasoning line then asserted that NO active medication
+         had a sourced row for CYP2C19, contradicting the per-drug entries
+         directly above it in the very same trace.
+
+    Recording the row as disclosure-only fixes both without changing any clinical
+    output: audit finding D still forbids shifting the phenotype, so
+    `effective_state` stays 'resolved', `phenoconversion_applied` stays False and
+    the effective phenotype is untouched.
+    """
+
+    def _body(self, client, **overrides):
+        payload = {
+            "gene": "CYP2C19",
+            "genotype_input": "*1/*2",
+            "target_drug": "clopidogrel",
+            "indication": "ACS/PCI",
+            "active_medications": ["esomeprazole", "fluvoxamine"],
+        }
+        payload.update(overrides)
+        resp = _recommend(client, **payload)
+        assert resp.status_code == 200, resp.text[:300]
+        return resp.json()
+
+    def test_each_disclosed_row_is_carried_with_its_row_id_and_citation(self, client):
+        body = self._body(client)
+        rows = {
+            s["fields"]["drug"]: s
+            for s in body["evidence_sources"]
+            if s["kind"] == "enzyme_interaction_reference"
+        }
+        assert set(rows) == {"esomeprazole", "fluvoxamine"}, (
+            "CYP2C19 inhibitor rows were found and warned about but not carried "
+            "structurally; a structured-only consumer cannot see them"
+        )
+        for drug, source in rows.items():
+            assert source["row_id"], drug
+            assert source["citation"], drug
+            assert source["fields"]["enzyme"] == "CYP2C19"
+            assert source["fields"]["interaction_type"] == "inhibitor"
+            assert source["fields"]["strength"] == "strong"
+        # The FDA clopidogrel-label citation for the esomeprazole row survives.
+        assert "clopidogrel" in rows["esomeprazole"]["citation"].lower()
+
+    def test_the_rows_are_not_reported_as_applying_a_phenotype_shift(self, client):
+        """Audit finding D must still hold: disclosed, never scored."""
+        body = self._body(client)
+        assert body["contributing_edges"] == []
+        assert body["phenoconversion_applied"] is False
+        assert body["effective_state"] == "resolved"
+        assert body["genetic_phenotype"] == body["effective_phenotype"] == "intermediate"
+        assert body["genetic_activity_score"] is None
+        assert body["effective_activity_score"] is None
+        # The disclosure is surfaced in prose as well, for the human reader.
+        assert len(body["interaction_warnings"]) == 2
+        assert all("no phenotype shift" in w.lower() for w in body["interaction_warnings"])
+
+    def test_the_trace_does_not_contradict_itself(self, client):
+        """The no-op line may only appear when no sourced row was found at all."""
+        joined = "\n".join(self._body(client)["reasoning_path"])
+        found = [
+            line
+            for line in self._body(client)["reasoning_path"]
+            if "enzyme_interaction_reference row id" in line
+        ]
+        assert len(found) == 2, found
+        assert "no active medication has a sourced enzyme_interaction_reference" not in joined, (
+            "the trace claims no sourced row exists for CYP2C19 while two entries "
+            "above it cite exactly those rows"
+        )
+
+    def test_the_no_op_line_still_appears_when_no_row_was_found(self, client):
+        """The positive control: with no medications, the no-op statement is true."""
+        body = _recommend(
+            client,
+            gene="CYP2C19",
+            genotype_input="*1/*2",
+            target_drug="clopidogrel",
+            indication="ACS/PCI",
+            active_medications=[],
+        ).json()
+        joined = "\n".join(body["reasoning_path"])
+        assert "no active medication has a sourced enzyme_interaction_reference" in joined
+        assert [
+            s for s in body["evidence_sources"] if s["kind"] == "enzyme_interaction_reference"
+        ] == []
+
+    def test_a_medication_with_no_row_for_the_gene_is_distinguishable(self, client):
+        """The distinction the structured field exists to carry: a row that was
+        found and disclosed vs. a medication with no row at all."""
+        body = _recommend(
+            client,
+            gene="CYP2D6",
+            genotype_input="*1/*2",
+            target_drug="codeine",
+            active_medications=["amiodarone"],
+        ).json()
+        rows = [
+            s for s in body["evidence_sources"] if s["kind"] == "enzyme_interaction_reference"
+        ]
+        # amiodarone is a weak CYP2D6 inhibitor: found, disclosed, never scored.
+        assert len(rows) == 1
+        assert rows[0]["fields"]["drug"] == "amiodarone"
+        assert rows[0]["fields"]["strength"] == "weak"
+        assert body["contributing_edges"] == []
+        assert body["effective_state"] == "resolved"
+
+
 class TestEffectiveVsGeneticRecommendation:
     def test_regimen_a_vs_b(self, client):
         """genetic normal ⇒ recommendation A; + strong inhibitor ⇒ effective
@@ -894,7 +1064,8 @@ class TestEffectiveVsGeneticRecommendation:
         assert after["recommendation"] == CODEINE["poor"]
         assert after["evidence_level"] == "Strong"
         assert after["genetic_phenotype"] == "intermediate"
-        assert after["genetic_activity_score"] == 0.5
+        # CPIC allele activity values: *4 = 0, *10 = 0.25 → *4/*10 = 0.25.
+        assert after["genetic_activity_score"] == 0.25
 
     def test_moderate_inhibition_moves_normal_to_the_intermediate_branch(self, client):
         """Moderate inhibition moves normal → intermediate: a different branch

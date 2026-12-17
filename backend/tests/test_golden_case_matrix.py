@@ -326,18 +326,23 @@ class TestG6G7ClopidogrelIndicationBranches:
     def test_same_phenotype_different_indication_selects_different_branch(self, client):
         """The indication is a real lookup dimension, not decoration.
 
-        G7-type behaviour: one genotype, two indications, two sourced rows.
+        G7-type behaviour: one genotype, three indications, three sourced
+        rows. The intermediate phenotype is used because CPIC 2022 sources a
+        *distinct* recommendation for each of the three indication families
+        here (Table 2 ACS/PCI avoids standard dose; Table 2 non-ACS non-PCI
+        makes no recommendation; Table 3 neurovascular recommends a different
+        P2Y12 inhibitor) - so branch defaulting is impossible to hide.
         """
         rows = {
             r["indication"]: r
             for r in _clopidogrel_rows()
-            if r["metabolizer_phenotype"] == "ultrarapid"
+            if r["metabolizer_phenotype"] == "intermediate"
         }
-        assert len(rows) >= 2, "seed no longer carries two ultrarapid branches"
+        assert len(rows) == 3, "seed no longer carries three intermediate branches"
         texts = set()
         for indication, row in rows.items():
             body = _recommend(
-                client, gene="CYP2C19", genotype_input="*17/*17",
+                client, gene="CYP2C19", genotype_input="*1/*2",
                 target_drug="clopidogrel", active_medications=[],
                 indication=indication,
             ).json()
@@ -358,7 +363,21 @@ class TestG6G7ClopidogrelIndicationBranches:
         rows = _clopidogrel_rows()
         sourced = {(r["metabolizer_phenotype"], r["indication"]) for r in rows}
         phenotypes = sorted({r["metabolizer_phenotype"] for r in rows})
-        indications = sorted({r["indication"] for r in rows})
+        # CPIC 2022 Table 2 + Table 3 complete the matrix, so every
+        # (phenotype, sourced indication) pair now resolves. The unsourced
+        # dimension is therefore an indication that is NOT sourced at all -
+        # including "other cardiovascular", the non-CPIC (UK CERSI) branch
+        # this project deliberately removed rather than keep.
+        indications = sorted({r["indication"] for r in rows}) + [
+            "other cardiovascular",
+            "not-a-sourced-indication",
+        ]
+        for unsourced_indication in indications:
+            if unsourced_indication in {r["indication"] for r in rows}:
+                continue
+            assert not any(
+                (p, unsourced_indication) in sourced for p in phenotypes
+            )
         checked = 0
         for phenotype, indication in product(phenotypes, indications):
             if (phenotype, indication) in sourced:

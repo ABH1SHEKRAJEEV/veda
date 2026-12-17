@@ -107,7 +107,7 @@ export const CANDIDATE_SET_RESPONSE: RecommendationResponse = {
   contributing_edges: [],
   interaction_warnings: [],
   recommendation:
-    'Avoid standard-dose clopidogrel. Use prasugrel or ticagrelor at standard dose if no contraindication.',
+    'Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.',
   evidence_level: 'Strong',
   recommendation_action: 'present_candidates_for_clinical_review',
   is_ambiguous: true,
@@ -120,9 +120,10 @@ export const CANDIDATE_SET_RESPONSE: RecommendationResponse = {
   evidence_sources: [
     {
       kind: 'cpic_guideline',
-      row_id: '10',
+      row_id: '15',
       source_class: 'cpic_guideline',
-      citation: 'CPIC 2022 Update (PMC10365887 Table 1)',
+      citation:
+        'CPIC 2022 Update (doi:10.1002/cpt.2526; PMC9287492 Table 2, ACS and/or PCI column). Strength raised from Moderate to Strong for IMs in the 2022 update.',
       fields: {
         gene: 'CYP2C19',
         drug: 'clopidogrel',
@@ -133,10 +134,10 @@ export const CANDIDATE_SET_RESPONSE: RecommendationResponse = {
     },
   ],
   reasoning_path: [
-    "star_allele_reference seed data: gene=CYP2C19, diplotype=*2/*17, source=CPIC 2022 Update (PMC10365887 Table 1). FLAGGED: a 2025 CPT study (ascpt.onlinelibrary.wiley.com/doi/full/10.1002/cpt.3378) found this classification is only 'provisionally' correct - the *17 increased-function allele may not fully compensate for *2 loss-of-function as assumed, and the study authors recommend revisiting this. Disclose this provisional status, do not present as settled.",
+    "star_allele_reference seed data: gene=CYP2C19, diplotype=*2/*17, source=CPIC 2022 Update (PMC9287492 Table 1). FLAGGED: a 2025 CPT study (ascpt.onlinelibrary.wiley.com/doi/full/10.1002/cpt.3378) found this classification is only 'provisionally' correct - the *17 increased-function allele may not fully compensate for *2 loss-of-function as assumed, and the study authors recommend revisiting this. Disclose this provisional status, do not present as settled.",
     'no active medication has a sourced enzyme_interaction_reference row for CYP2C19; no medication adjustment applies and the effective phenotype is the genetic phenotype',
     'phenoconversion result: gene=CYP2C19, genetic_phenotype=intermediate (preserved unchanged), genetic_activity_score=undefined, effective_state=resolved, effective_activity_score=undefined, effective_phenotype=intermediate, phenoconversion_applied=false',
-    "cpic_guideline row id: 10 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='intermediate'; source: CPIC 2022 Update (PMC10365887 Table 1)",
+    "cpic_guideline row id: 15 (source_class=cpic_guideline) — recommendation selected from effective_phenotype='intermediate'; source: CPIC 2022 Update (doi:10.1002/cpt.2526; PMC9287492 Table 2, ACS and/or PCI column). Strength raised from Moderate to Strong for IMs in the 2022 update.",
     "recommendation composer: diplotype ambiguity_type='candidate_set' — candidate phenotypes ['intermediate (provisional)'] converge on 'intermediate' and agree with the selected effective_phenotype='intermediate'; candidate set presented for clinical review, never collapsed to a single confident answer (DATA_MODEL_ADDENDUM.md §1)",
   ],
 }
@@ -312,13 +313,24 @@ export function withFhirBundle(
 export type RouteResult = { status: number; body: unknown; rawText?: string }
 export type RouteHandler = (init: RequestInit) => RouteResult | Promise<RouteResult>
 
+/**
+ * The path a stubbed `fetch` was called with.
+ *
+ * The API base is same-origin by default (`/api/v1` — see `src/config/env.ts`),
+ * so the URL handed to `fetch` is relative and `new URL()` needs a base to parse
+ * it. The base is arbitrary: these tests compare paths, never origins.
+ */
+export function requestPath(input: unknown): string {
+  return new URL(String(input), 'http://localhost').pathname
+}
+
 export function fakeFetch(
   routes: Record<string, RouteResult | RouteHandler>,
 ): FetchLike & { calls: Array<{ path: string; body: unknown }> } {
   const calls: Array<{ path: string; body: unknown }> = []
 
   const impl: FetchLike = async (input, init) => {
-    const pathname = new URL(input).pathname
+    const pathname = requestPath(input)
     // Routes are keyed by endpoint path (`/recommend`); the real request URL
     // carries the configured base path (`/api/v1/recommend`).
     const path =

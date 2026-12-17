@@ -16,7 +16,7 @@
  */
 import type { GeneticLayer } from '../state/workflowState'
 import type { WorkflowState } from '../state/workflowState'
-import { CONFIDENCE_AMBIGUOUS_LABEL, CONFIDENCE_HIGH_LABEL, phenotypeTerm } from '../types/domain'
+import { CONFIDENCE_AMBIGUOUS_LABEL, confidenceTerm, phenotypeTerm } from '../types/domain'
 import { StepHeading } from './StepHeading'
 
 export interface GeneticResultPanelProps {
@@ -45,13 +45,22 @@ export function GeneticResultPanel({
   genetic,
   status,
 }: GeneticResultPanelProps) {
-  // An ambiguous call is itself the reason the confidence reads "ambiguous" —
-  // reporting "not resolved" here would hide a confidence statement the API made.
+  // The confidence value is reported through the single domain vocabulary
+  // (`confidenceTerm`), the same one Step 6's badge uses, so the two stages can
+  // never state different things about the same value.
+  //
+  // A resolved call carries exactly what the API reported: `high` reads "High
+  // confidence", a value this build does not recognise is reported as
+  // unrecognised, and a missing value is reported as not reported. None of them
+  // may be relabelled "Ambiguous diplotype" — on a resolved call that would
+  // assert an ambiguity the API never claimed, which is the fabricated state
+  // AGENTS.md Rule #15 and `domain.ts` both forbid.
+  //
+  // The ambiguous LAYER is the one case where the label is the layer's own
+  // state, and it is the API's own word for the call.
   const confidence =
     genetic?.status === 'resolved'
-      ? genetic.confidence === 'high'
-        ? CONFIDENCE_HIGH_LABEL
-        : CONFIDENCE_AMBIGUOUS_LABEL
+      ? confidenceTerm(genetic.confidence).label
       : genetic?.status === 'ambiguous'
         ? CONFIDENCE_AMBIGUOUS_LABEL
         : null

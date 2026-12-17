@@ -36,5 +36,23 @@ VEDA (Variant \& Enzyme Drug-response Analytics) is a pharmacogenomic clinical d
 * `SECURITY.md` — security requirements
 * `PRIVACY.md` — privacy requirements
 * `ACCEPTANCE\_CRITERIA.md` — per-feature completion checklist
+* `DESIGN.md` — visual direction for the interface (owner's brief; read before UI work)
 * `.env.example` — required environment variable names (no real values)
+
+<!-- antislop:start -->
+## antislop
+
+For UI, copy, people, mobile layout, or code comments work, read the core skill and then the
+skill for the task. Installed at the paths below (the paths were adjusted from the upstream
+pointer block to this repository's install location):
+
+- Core (always, before UI work): `.agents/skills/antislop/SKILL.md`
+- UI / visual: `.agents/skills/antislop-ui/SKILL.md`
+- People (contrast, keyboard, focus): `.agents/skills/antislop-human/SKILL.md`
+
+Contrast checks use `.agents/skills/antislop-human/contrast-check.py`.
+
+Visual direction lives in `DESIGN.md`; antislop is the filter applied on top of it, not a
+substitute for direction.
+<!-- antislop:end -->
 

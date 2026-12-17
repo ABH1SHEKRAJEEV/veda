@@ -60,6 +60,34 @@ Updated `/recommend` request shape:
 
 If `indication` is required for the gene-drug pair and not supplied, the API returns `422` with `"error": "indication_required"` — it does not default to the ACS/PCI recommendation silently.
 
+### 3.1 The authorised indication vocabulary is CPIC's own
+
+`indication` is a lookup dimension, so its value set must be exactly the set of
+indications the cited guideline publishes. For CYP2C19 + clopidogrel that is
+CPIC 2022 Table 2 (PMC9287492) **"ACS and/or PCI"** and **"non-ACS, non-PCI
+cardiovascular"**, plus CPIC 2022 Table 3 **neurovascular** indications
+(acute ischaemic stroke / TIA, secondary stroke prevention, and events after
+neurointerventional procedures):
+
+| `indication` value | Source column |
+|---|---|
+| `ACS/PCI` | Table 2, "ACS and/or PCI" (includes elective PCI) |
+| `non-ACS/non-PCI` | Table 2, "non-ACS, non-PCI cardiovascular" |
+| `neurovascular/stroke/TIA` | Table 3 |
+
+Any value outside this set resolves to **404 `unsupported_combination`** — it
+is never mapped onto a neighbouring branch.
+
+> **Correction (clinical-data audit).** An earlier revision shipped a fourth
+> value, `other cardiovascular`, whose row was attributed to
+> `source_class=cpic_guideline` while actually citing a non-CPIC (UK CERSI-PGx)
+> guideline. It has been removed: the CPIC columns above already cover that
+> clinical space, so the extra value could only produce a recommendation that
+> no CPIC citation supported. It is now asserted to be unreachable by
+> `backend/tests/test_golden_case_matrix.py::test_unsourced_combinations_are_unsupported_never_approximated`,
+> and the UI dropdown is held equal to the CSV by
+> `frontend/src/tests/referenceOptions.test.ts`.
+
 ## 4. Provenance Fields (from Section 5 of the audit)
 
 Every row across all reference CSVs now carries `source_class`, one of:

@@ -14,7 +14,8 @@ Every value in the four CSVs traces to one of these sources. Verify independentl
 - **CPIC 2022 Update: Lee CR et al.** "Clinical Pharmacogenetics Implementation Consortium Guideline for CYP2C19 Genotype and Clopidogrel Therapy: 2022 Update." *Clin Pharmacol Ther.* 2022. doi:10.1002/cpt.2526
 - **NCBI Bookshelf summary:** "Clopidogrel Therapy and CYP2C19 Genotype." Medical Genetics Summaries.
   https://www.ncbi.nlm.nih.gov/books/NBK84114/
-- **Secondary table cross-check:** Table 1 in a 2023 review (PMC10365887) reproducing the CPIC 2022 phenotype/diplotype/recommendation table.
+- **Full text / tables:** https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/ (PMC9287492; PMID 35034351) — Tables 1, 2 and 3 are the authoritative source for the CYP2C19 phenotype mapping and for every clopidogrel recommendation row, including the neurovascular (Table 3) indications.
+- **Corrected citation:** an earlier revision of this project cited **PMC10365887**, which is *not* the CPIC 2022 update — it is a 2023 Maastricht Consensus Conference position paper on thrombosis. It does discuss CYP2C19-guided P2Y12 therapy but contains no CPIC phenotype/diplotype/recommendation table, so it could not support any seed row. All CYP2C19 citations now point at PMC9287492.
 - **UK CERSI-PGx clopidogrel guideline** (2025) — additional context on population allele frequency by ancestry.
   https://bpspubs.onlinelibrary.wiley.com/doi/10.1002/bcp.70370
 

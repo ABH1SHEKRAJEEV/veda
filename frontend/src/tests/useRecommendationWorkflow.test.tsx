@@ -16,6 +16,7 @@ import {
   UNSUPPORTED_RECOMMENDATION_BODY,
   fakeFetch,
   recommendationWith,
+  requestPath,
 } from './fixtures'
 
 const BASE_URL = 'http://api.test/api/v1'
@@ -86,7 +87,7 @@ it('exposes an explicit loading state and then a recommendation_available state'
   })
 
   const fetchImpl: FetchLike = async (input) => {
-    const path = new URL(input).pathname
+    const path = requestPath(input)
     await gate
     const body = path.endsWith('/recommend') ? G2_RECOMMENDATION : DIPLOTYPE_NORMAL
     return new Response(JSON.stringify(body), {
@@ -216,7 +217,7 @@ it('reports a network failure as an unknown result and retry succeeds', async ()
   const fetchImpl: FetchLike = async (input) => {
     attempt += 1
     if (attempt <= 2) throw new TypeError('Failed to fetch')
-    const path = new URL(input).pathname
+    const path = requestPath(input)
     const body = path.endsWith('/recommend') ? G2_RECOMMENDATION : DIPLOTYPE_NORMAL
     return new Response(JSON.stringify(body), {
       status: 200,
@@ -271,7 +272,7 @@ it('recomputes on a medication change and never leaves the stale answer in place
 
   let withMedication = true
   const fetchImpl: FetchLike = async (input) => {
-    const path = new URL(input).pathname
+    const path = requestPath(input)
     const body = path.endsWith('/recommend')
       ? withMedication
         ? G2_RECOMMENDATION
@@ -311,4 +312,74 @@ it('recomputes on a medication change and never leaves the stale answer in place
   const second = result.current.state
   if (second.status !== 'recommendation_available') throw new Error('unreachable')
   expect(second.data.genetic_phenotype).toBe(first.data.genetic_phenotype)
+})
+
+it('never lets a slow, superseded answer overwrite the newer one', async () => {
+  // The dangerous ordering: the reader changes the medication list while the
+  // first query is still in flight, so the FIRST response arrives LAST, carrying
+  // a phenotype computed from a medication list that no longer exists. Showing
+  // it would put a stale clinical value beside a live input.
+  const normalForNoMedications = recommendationWith({
+    effective_phenotype: 'normal',
+    effective_activity_score: 2,
+    phenoconversion_applied: false,
+    contributing_edges: [],
+  })
+
+  // The first query (the one carrying bupropion) is held open; the second is not.
+  let recommendCalls = 0
+  let releaseFirst: (() => void) | undefined
+  const blocked = new Promise<void>((resolve) => {
+    releaseFirst = resolve
+  })
+
+  const fetchImpl: FetchLike = async (input, init) => {
+    const path = requestPath(input)
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    if (path.endsWith('/diplotype')) return json(DIPLOTYPE_NORMAL)
+
+    recommendCalls += 1
+    const sent = JSON.parse(String(init?.body ?? '{}')) as { active_medications?: string[] }
+    if (sent.active_medications?.includes('bupropion')) {
+      await blocked
+      return json(G2_RECOMMENDATION) // 'poor' — computed WITH bupropion
+    }
+    return json(normalForNoMedications) // 'normal' — the current selection
+  }
+
+  const api = apiWith(fetchImpl)
+  const { result, rerender } = renderHook(
+    (inputs: WorkflowInputs) => useRecommendationWorkflow(inputs, api),
+    { initialProps: COMPLETE_INPUTS },
+  )
+
+  // Wait until the first query is genuinely in flight before changing the
+  // selection, so the two requests really do overlap.
+  await waitFor(() => expect(recommendCalls).toBe(1), { timeout: 3000 })
+
+  // The second query is issued while the first is still open, and settles.
+  rerender({ ...COMPLETE_INPUTS, activeMedications: [] })
+  await waitFor(
+    () => {
+      const state = result.current.state
+      if (state.status !== 'recommendation_available') throw new Error('not settled')
+      expect(state.data.effective_phenotype).toBe('normal')
+    },
+    { timeout: 3000 },
+  )
+  expect(recommendCalls).toBe(2)
+
+  // Now let the superseded response land, and give its continuation time to run
+  // before asserting: the point of the test is that it arrives AND is discarded.
+  releaseFirst?.()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+
+  const settled = result.current.state
+  if (settled.status !== 'recommendation_available') throw new Error('unreachable')
+  expect(settled.data.effective_phenotype).toBe('normal')
+  expect(settled.data.contributing_edges).toEqual([])
 })

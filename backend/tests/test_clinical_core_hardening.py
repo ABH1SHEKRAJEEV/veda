@@ -394,7 +394,8 @@ class TestRecommendationBoundaryUsesEffectivePhenotype:
         assert body["recommendation"] == CODEINE_POOR_TEXT
         assert body["evidence_level"] == "Strong"
         # The genetic phenotype is still reported, unchanged (Rule #4).
-        assert body["genetic_activity_score"] == 0.5
+        # CPIC activity values: *4 = 0, *10 = 0.25, so *4/*10 = 0.25.
+        assert body["genetic_activity_score"] == 0.25
 
     def test_genetic_phenotype_survives_phenoconversion_unchanged(self, client):
         for genotype, expected_genetic in [
@@ -769,7 +770,7 @@ class TestDiplotypeNormalization:
         assert forward.found and reversed_.found
         assert forward.genetic_phenotype == "intermediate"
         assert reversed_.genetic_phenotype == "intermediate"
-        assert forward.activity_score == reversed_.activity_score == 0.5
+        assert forward.activity_score == reversed_.activity_score == 0.25
         # Both resolve to the reference table's own canonical spelling.
         assert forward.diplotype == reversed_.diplotype == "*4/*10"
 

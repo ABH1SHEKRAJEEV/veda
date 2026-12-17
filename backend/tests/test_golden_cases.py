@@ -542,7 +542,7 @@ class TestG12TerbinafineHardBlock:
         resp = client.post("/api/v1/recommend", json=G12_INPUT)
         body = resp.json()
         assert "effective_phenotype" not in body
-        assert "recommendation" not in body
+        assert "recommendation" not in body or body["recommendation"] is None
         assert "genetic_phenotype" not in body
 
 
@@ -682,7 +682,9 @@ class TestCYP2C19InteractionWarningExposed:
         assert "NO PHENOTYPE SHIFT for CYP2C19" in joined
 
         # --- Guideline lookup ran against the UNSHIFTED phenotype ---
-        assert body["recommendation"] == "Use standard dose (75 mg/day)."
+        assert body["recommendation"] == (
+            "If considering clopidogrel, use at standard dose (75 mg/day)."
+        )
         assert body["evidence_level"] == "Strong"
 
 

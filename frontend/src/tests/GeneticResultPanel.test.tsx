@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { GeneticResultPanel } from '../components/GeneticResultPanel'
 import type { GeneticLayer } from '../state/workflowState'
+import { confidenceTerm } from '../types/domain'
 
 const RESOLVED: GeneticLayer = {
   status: 'resolved',
@@ -65,9 +66,30 @@ describe('GeneticResultPanel — resolved call', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('no evidence rows')
   })
 
-  it('shows the ambiguous badge when confidence is not "high"', () => {
+  // A resolved call must not have an unrecognised confidence value relabelled as
+  // ambiguity: Step 6 renders the same value as "Unrecognised confidence value",
+  // and asserting an ambiguity here would state something the API never claimed.
+  it('reports an unrecognised confidence value as unrecognised, not as ambiguity', () => {
     renderPanel({ genetic: { ...RESOLVED, confidence: 'low' } as GeneticLayer })
-    expect(screen.getByTestId('genetic-confidence-badge')).toHaveTextContent('Ambiguous diplotype')
+
+    const badge = screen.getByTestId('genetic-confidence-badge')
+    expect(badge).toHaveTextContent('Unrecognised confidence value: low')
+    expect(badge).not.toHaveTextContent('Ambiguous diplotype')
+    // The step-6 badge for this same value says the same thing.
+    expect(confidenceTerm('low').label).toBe('Unrecognised confidence value: low')
+  })
+
+  it('reports a missing confidence value as not reported, not as ambiguity', () => {
+    renderPanel({ genetic: { ...RESOLVED, confidence: '' } as GeneticLayer })
+
+    const badge = screen.getByTestId('genetic-confidence-badge')
+    expect(badge).toHaveTextContent('Confidence not reported')
+    expect(badge).not.toHaveTextContent('Ambiguous diplotype')
+  })
+
+  it('keeps reading "High confidence" for the documented high value', () => {
+    renderPanel({ genetic: { ...RESOLVED, confidence: 'high' } as GeneticLayer })
+    expect(screen.getByTestId('genetic-confidence-badge')).toHaveTextContent('High confidence')
   })
 })
 

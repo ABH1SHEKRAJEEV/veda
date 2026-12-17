@@ -2,6 +2,15 @@
 
 Hosted on Supabase (PostgreSQL). All tables sit behind Row Level Security. Schema changes go through committed migration files in `/supabase/migrations` — never manual dashboard edits.
 
+> **Executable, not just documented.** The baseline SQL below lives in the
+> committed migration `supabase/migrations/20260910000000_baseline_schema.sql`
+> (idempotent), which runs before `20260910000001_seed_reference_data.sql`.
+> A fresh project can therefore be provisioned from the migration directory
+> alone: `supabase db push`. `backend/tests/test_foundation_regression.py::
+> TestSchemaAndRlsAreCommittedMigrations` fails if any table is created
+> without RLS enablement or without a policy, and if any reference table gains
+> a write policy.
+
 ```sql
 -- Reference data: star allele -> phenotype mapping
 create table star_allele_reference (
@@ -96,7 +105,8 @@ create policy "insert_own_queries_only" on query_log
 
 ## Reconciliation note (foundation audit)
 
-The SQL above is the baseline schema. Migration `20260910000001` adds the
+The SQL above is the baseline schema, committed as migration
+`20260910000000_baseline_schema.sql`. Migration `20260910000001` then adds the
 following columns/table so the authoritative CSVs (and
 `DATA_MODEL_ADDENDUM.md`, which wins where it conflicts with this file) are
 represented **without information loss**. `verify_seed.py` enforces the 1:1

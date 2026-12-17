@@ -27,7 +27,10 @@ import {
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>
 
 export interface ApiClientOptions {
-  /** Absolute base URL, e.g. `http://localhost:8000/api/v1`. */
+  /**
+   * Base URL: a same-origin path (`/api/v1`, the default — see config/env.ts)
+   * or an absolute URL when the API is on a different origin.
+   */
   baseUrl: string
   timeoutMs?: number
   /** Injectable for tests; defaults to the global `fetch`. */
@@ -146,9 +149,17 @@ export class VedaApiClient {
 
     if (!response.ok) {
       const record = isRecord(raw) ? raw : {}
-      const message =
-        sanitizeServerMessage(record.message) ?? SAFE_MESSAGES.http
+      const serverMessage = sanitizeServerMessage(record.message)
       const kind = classificationFor(response.status, record)
+      // A 5xx with no readable body is NOT the generic "request could not be
+      // completed" case: the request reached something and that something
+      // failed. In development this is the shape a dead dev-proxy produces
+      // (Vite answers 500 with an empty body when the backend is unreachable),
+      // so the message must not imply the request itself was bad — and it must
+      // not imply any clinical result either.
+      const message =
+        serverMessage ??
+        (kind === 'internal' ? SAFE_MESSAGES.internal : SAFE_MESSAGES.http)
       const code = typeof record.error === 'string' ? record.error : undefined
       const failure: ApiFailure = {
         ok: false,

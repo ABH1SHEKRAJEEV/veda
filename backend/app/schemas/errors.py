@@ -66,6 +66,32 @@ class ConflictingSourceDataResponse(BaseModel):
     message: str
 
 
+class ConflictDetectedResponse(BaseModel):
+    """
+    Known-conflict hard-block (HTTP 409).
+
+    Returned when a /recommend query touches a (gene, entity) pair that is
+    present in the known_conflicts table with status='unresolved'. No phenotype
+    and no recommendation is computed — both conflicting source positions are
+    shown side-by-side for clinical review.
+
+    This extends the existing G12 terbinafine pattern generically: future
+    conflicts are added as known_conflicts.csv data rows, never as code changes.
+    """
+
+    error: str = "conflicting_source_data"
+    conflict_detected: bool = True
+    gene: str
+    entity: str
+    conflict_description: str
+    source_a: str
+    source_a_position: str
+    source_b: str
+    source_b_position: str
+    recommendation: None = None
+    message: str
+
+
 class UnsupportedGeneResponse(BaseModel):
     """
     Unknown gene for a phenotype-based endpoint (HTTP 404).

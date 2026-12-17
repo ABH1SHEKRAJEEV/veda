@@ -32,6 +32,9 @@ Thumbs.db
 # Logs
 *.log
 
+# Local screenshots folder for ad-hoc captures (the curated set in .preview is tracked)
+.preview/current/
+
 # Local databases / temporary files
 *.sqlite
 *.sqlite3
@@ -45,3 +48,12 @@ htmlcov/
 # Supabase local/runtime artifacts
 supabase/.branches/
 supabase/.temp/
+
+# Stale local snapshots and tool state (never part of the source tree)
+backend_root_old/
+frontend_root_old/
+supabase_root_old/
+veda-docs/
+veda-docs.zip
+.freebuff/
+*.pptx~

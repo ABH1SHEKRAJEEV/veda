@@ -4,7 +4,44 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- No third-party analytics or tracking scripts (PRIVACY.md). -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2efe7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
     <title>VEDA — Variant &amp; Enzyme Drug-response Analytics</title>
+    <meta
+      name="description"
+      content="Pharmacogenomic clinical decision-support prototype: computes genotype-derived drug-metabolism phenotypes, adjusts them for active medication interactions, and returns guideline-traceable dosing guidance."
+    />
+    <!-- Private demo: crawlers are also refused by /robots.txt. -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <!-- Favicon: the same helix in every size. SVG for modern engines, PNG for
+         older ones, ICO as the last resort; the sizes are real raster
+         derivatives of favicon.svg, so the mark never changes shape. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/favicon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph. The demo has no fixed production origin, so the image URL
+         is root-relative; a scraper that does not resolve it against the
+         serving origin simply finds no preview image, which is honest for a
+         private build. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VEDA" />
+    <meta property="og:title" content="VEDA — Variant &amp; Enzyme Drug-response Analytics" />
+    <meta
+      property="og:description"
+      content="Genotype-derived phenotypes, medication-adjusted by phenoconversion, with every recommendation traceable to its guideline row."
+    />
+    <meta property="og:image" content="/favicon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="VEDA — Variant &amp; Enzyme Drug-response Analytics" />
+    <meta
+      name="twitter:description"
+      content="Genotype-derived phenotypes, medication-adjusted by phenoconversion, with every recommendation traceable to its guideline row."
+    />
   </head>
   <body>
     <div id="root"></div>

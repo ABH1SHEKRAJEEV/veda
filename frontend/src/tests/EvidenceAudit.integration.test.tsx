@@ -7,11 +7,10 @@
  * *non*-story — an unsupported combination and a reference-data conflict — plus
  * the ancestry request flow end to end.
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import App from '../App'
 import {
   CONFLICTING_SOURCE_BODY,
   COVERED_ANCESTRY_RESPONSE,
@@ -19,7 +18,9 @@ import {
   INSUFFICIENT_DATA_BODY,
   SPARSE_ANCESTRY_RESPONSE,
   UNSUPPORTED_RECOMMENDATION_BODY,
+  requestPath,
 } from './fixtures'
+import { renderApp } from './renderApp'
 
 const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), {
@@ -37,7 +38,7 @@ function stub(handler: (body: Record<string, unknown>, path: string) => Response
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input)).pathname
+      const path = requestPath(input)
       const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
       calls.push({ path, body })
       if (path.endsWith('/diplotype')) {
@@ -85,7 +86,7 @@ afterEach(() => {
 describe('unsupported combination — no evidence layer may be invented', () => {
   it('reports the absence of a sourced row and renders no evidence or confidence claims', async () => {
     stub(() => json(UNSUPPORTED_RECOMMENDATION_BODY, 404))
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('state-unsupported')).toBeInTheDocument())
@@ -102,7 +103,7 @@ describe('unsupported combination — no evidence layer may be invented', () => 
 describe('insufficient evidence — the gap is named, not hidden', () => {
   it('names the unresolved interaction in the message and withholds every clinical field', async () => {
     stub(() => json(INSUFFICIENT_DATA_BODY, 422))
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() =>
@@ -118,7 +119,7 @@ describe('insufficient evidence — the gap is named, not hidden', () => {
 describe('evidence conflict — disclosed, never silently resolved', () => {
   it('shows the conflicting-source state, names the disputed drug and computes no phenotype', async () => {
     stub(() => json(CONFLICTING_SOURCE_BODY, 409))
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     await waitFor(() => expect(screen.getByTestId('state-conflict')).toBeInTheDocument())
@@ -136,7 +137,7 @@ describe('evidence conflict — disclosed, never silently resolved', () => {
 
   it('discloses the disputed interaction strength before the request is even sent', async () => {
     stub(() => json(COVERED_ANCESTRY_RESPONSE))
-    render(<App />)
+    await renderApp()
     await completeSelection()
 
     const option = screen.getByRole('option', {
@@ -156,7 +157,7 @@ describe('ancestry coverage flows from the input to the disclosure', () => {
           : WITHOUT_ANCESTRY,
       ),
     )
-    render(<App />)
+    await renderApp()
     const user = await completeSelection('*4/*4')
 
     await user.selectOptions(
@@ -184,7 +185,7 @@ describe('ancestry coverage flows from the input to the disclosure', () => {
 
   it('omits the coverage section entirely when no ancestry was selected', async () => {
     stub(() => json(WITHOUT_ANCESTRY))
-    render(<App />)
+    await renderApp()
     await completeSelection('*4/*4')
 
     await waitFor(() => expect(screen.getByTestId('card-recommendation')).toBeInTheDocument())

@@ -51,15 +51,20 @@ if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
 _REPO_ROOT = _BACKEND_DIR.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 for _env_var, _csv_name in [
     ("VEDA_STAR_ALLELES_CSV", "star_alleles.csv"),
     ("VEDA_ENZYME_INTERACTIONS_CSV", "enzyme_interactions.csv"),
     ("VEDA_CPIC_GUIDELINES_CSV", "cpic_guidelines.csv"),
     ("VEDA_ANCESTRY_FREQUENCIES_CSV", "ancestry_frequencies.csv"),
+    ("VEDA_KNOWN_CONFLICTS_CSV", "known_conflicts.csv"),
 ]:
     os.environ.setdefault(
         _env_var, str(_REPO_ROOT / "supabase" / "seed-data" / _csv_name)
     )
+
+_SEED_MIGRATION = "20260910000001_seed_reference_data.sql"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -138,11 +143,25 @@ class TestIndicationRequiredContract:
             "indication": "non-ACS/non-PCI",
             "active_medications": [],
         })
-        # The intermediate phenotype has no non-ACS/non-PCI branch in the
-        # seed (that branch exists only for ultrarapid) → unsupported, never
-        # the ACS/PCI "avoid standard-dose" text.
-        assert resp.status_code == 404
-        assert resp.json()["error"] == "unsupported_combination"
+        # CPIC 2022 Table 2 sources intermediate + non-ACS/non-PCI as
+        # "No recommendation." - the branch exists, so it resolves, and it
+        # must never degrade to the ACS/PCI "avoid standard dose" text.
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["recommendation"] == "No recommendation."
+        assert body["evidence_level"] == "No recommendation"
+        assert "Avoid standard dose" not in body["recommendation"]
+
+        # An indication CPIC does not source must resolve to nothing at all.
+        unsourced = client.post("/api/v1/recommend", json={
+            "gene": "CYP2C19",
+            "genotype_input": "*1/*2",
+            "target_drug": "clopidogrel",
+            "indication": "not-a-sourced-indication",
+            "active_medications": [],
+        })
+        assert unsourced.status_code == 404
+        assert unsourced.json()["error"] == "unsupported_combination"
 
     def test_ultrarapid_non_acs_branch_preserved_not_overwritten(self, client):
         """The exact historical corruption: ultrarapid + non-ACS/non-PCI must
@@ -169,7 +188,9 @@ class TestIndicationRequiredContract:
             "active_medications": [],
         })
         assert resp.status_code == 200
-        assert resp.json()["recommendation"] == "Use standard dose (75 mg/day)."
+        assert resp.json()["recommendation"] == (
+            "If considering clopidogrel, use at standard dose (75 mg/day)."
+        )
 
     def test_indication_follows_through_to_guideline_reasoning(self, client):
         """The composed recommendation must cite the branch row actually
@@ -212,6 +233,12 @@ class TestIndeterminateRowNotFabricated:
         assert result.genetic_phenotype != "intermediate"
 
 
+#: The migration that carries the seed INSERTs. Named explicitly rather than
+#: globbed: `/supabase/migrations` also holds the baseline schema migration,
+#: and `glob()` order is not guaranteed.
+_SEED_MIGRATION = "20260910000001_seed_reference_data.sql"
+
+
 # ===========================================================================
 # D3 — seed integrity: the checker itself must be a real check
 # ===========================================================================
@@ -220,6 +247,7 @@ class TestSeedIntegrityChecker:
     """verify_seed.py must PASS on the current migration and — more
     importantly — actually FAIL when the migration diverges from the CSVs.
     (A checker that cannot fail is a rubber stamp, not a check.)"""
+
 
     def test_migration_file_exists_and_is_loaded(self):
         import verify_seed as vs
@@ -239,7 +267,10 @@ class TestSeedIntegrityChecker:
         real_migrations = vs.MIGRATIONS_DIR
         tmp = Path(tempfile.mkdtemp())
         try:
-            sql_text = next(real_migrations.glob("*.sql")).read_text(encoding="utf-8")
+            # Target the seed migration by name: `glob()` order is
+            # filesystem-dependent, and the migrations directory now also
+            # holds the baseline schema migration (which carries no INSERTs).
+            sql_text = (real_migrations / _SEED_MIGRATION).read_text(encoding="utf-8")
             corrupted = sql_text.replace(
                 "('CYP2D6', '*1/*22',    'indeterminate'",
                 "('CYP2D6', '*1/*22',    'intermediate'",
@@ -270,7 +301,10 @@ class TestSeedIntegrityChecker:
         real_migrations = vs.MIGRATIONS_DIR
         tmp = Path(tempfile.mkdtemp())
         try:
-            sql_text = next(real_migrations.glob("*.sql")).read_text(encoding="utf-8")
+            # Target the seed migration by name: `glob()` order is
+            # filesystem-dependent, and the migrations directory now also
+            # holds the baseline schema migration (which carries no INSERTs).
+            sql_text = (real_migrations / _SEED_MIGRATION).read_text(encoding="utf-8")
             # Replace the 8-column insert with a 7-column one (drop
             # activity_score_text from both the column list and the values).
             corrupted = sql_text.replace(
@@ -307,6 +341,151 @@ class TestSeedIntegrityChecker:
         vs._failures.clear()
         rc = vs.main()
         assert rc == 0, f"seed integrity violations: {vs._failures}"
+
+
+# ===========================================================================
+# D3b — schema and RLS live in committed migrations, not only in the docs
+# ===========================================================================
+
+_MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
+_BASELINE_SCHEMA = _MIGRATIONS_DIR / "20260910000000_baseline_schema.sql"
+_SEED_SQL = _MIGRATIONS_DIR / "20260910000001_seed_reference_data.sql"
+
+
+def _migration_sql() -> str:
+    """Every migration file, concatenated in the order Supabase applies them."""
+    return "\n".join(
+        f.read_text(encoding="utf-8") for f in sorted(_MIGRATIONS_DIR.glob("*.sql"))
+    )
+
+
+def _created_tables(sql: str) -> set[str]:
+    import re
+
+    return {
+        m.group(1).lower()
+        for m in re.finditer(
+            r"create\s+table\s+(?:if\s+not\s+exists\s+)?([a-z_][a-z0-9_]*)",
+            sql,
+            re.IGNORECASE,
+        )
+    }
+
+
+class TestSchemaAndRlsAreCommittedMigrations:
+    """AGENTS.md Rule #10 (schema changes only via committed migrations) and
+    Rule #6 (never bypass RLS).
+
+    Defect this covers: DATABASE_SCHEMA.md documented the baseline tables and
+    the RLS policies, but no migration created them — the seed migration
+    altered and inserted into tables that only existed if someone had built
+    them by hand. A fresh `supabase db push` could not succeed, and the RLS
+    policies existed only as prose.
+
+    The acceptance criterion "reference-table reads respect RLS under a
+    non-privileged user" needs a live PostgreSQL/Supabase instance, which this
+    offline suite does not have. What IS verifiable offline — and is the part
+    that actually regresses in code review — is that every table is created
+    with RLS enabled and carries an explicit policy, and that reference tables
+    are read-only. Those are asserted here.
+    """
+
+    def test_baseline_schema_migration_exists_and_runs_first(self):
+        assert _BASELINE_SCHEMA.exists(), (
+            "the baseline schema/RLS migration is missing: DATABASE_SCHEMA.md "
+            "must be executable, not documentation-only"
+        )
+        assert _BASELINE_SCHEMA.name < _SEED_SQL.name, (
+            "the baseline schema migration must apply before the seed migration"
+        )
+
+    def test_every_created_table_has_rls_enabled(self):
+        import re
+
+        sql = _migration_sql()
+        tables = _created_tables(sql)
+        assert tables, "no create table statements were found in the migrations"
+
+        enabled = {
+            m.group(1).lower()
+            for m in re.finditer(
+                r"alter\s+table\s+(?:only\s+)?([a-z_][a-z0-9_]*)\s+enable\s+row\s+level\s+security",
+                sql,
+                re.IGNORECASE,
+            )
+        }
+        missing = sorted(tables - enabled)
+        assert not missing, (
+            f"these tables are created without RLS enablement, which exposes "
+            f"them to the anon role: {missing} (AGENTS.md Rule #6)"
+        )
+
+    def test_every_created_table_carries_a_policy(self):
+        import re
+
+        sql = _migration_sql()
+        tables = _created_tables(sql)
+        policed = {
+            m.group(1).lower()
+            for m in re.finditer(
+                r"create\s+policy\s+'?\"?[^'\"]+'?\"?\s+on\s+([a-z_][a-z0-9_]*)",
+                sql,
+                re.IGNORECASE,
+            )
+        }
+        missing = sorted(tables - policed)
+        assert not missing, (
+            f"these tables have RLS enabled but no policy at all, so nothing "
+            f"can read them: {missing}"
+        )
+
+    def test_reference_tables_are_read_only_policies(self):
+        """Reference data is SELECT-only for clients; there must be no
+        insert/update/delete policy on any reference table. The only writable
+        table is the session-scoped query log."""
+        import re
+
+        sql = _migration_sql()
+        reference_tables = {
+            "star_allele_reference",
+            "enzyme_interaction_reference",
+            "cpic_guideline",
+            "ancestry_allele_frequency",
+            "warfarin_dosing_table",
+        }
+        found = 0
+        for table in reference_tables:
+            statements = re.findall(
+                rf"create\s+policy[^;]*?on\s+{table}\b[^;]*;", sql, re.IGNORECASE
+            )
+            assert statements, f"no policy found for reference table {table}"
+            found += len(statements)
+            for statement in statements:
+                assert re.search(r"\bfor\s+select\b", statement, re.IGNORECASE), (
+                    f"reference table {table} has a non-SELECT policy, which would "
+                    f"let a client write to sourced reference data: {statement!r}"
+                )
+                assert not re.search(
+                    r"\bfor\s+(insert|update|delete|all)\b", statement, re.IGNORECASE
+                ), f"reference table {table} exposes a write policy: {statement!r}"
+        assert found >= len(reference_tables)
+
+    def test_query_log_is_scoped_to_the_owning_session(self):
+        """PRIVACY.md: a session may only read/append its own query rows."""
+        import re
+
+        sql = _migration_sql()
+        policies = re.findall(
+            r"create\s+policy[^;]*?on\s+query_log\b[^;]*;", sql, re.IGNORECASE
+        )
+        assert len(policies) >= 2, "query_log needs both a select and an insert policy"
+        joined = " ".join(policies)
+        assert "auth.uid() = user_id" in joined.replace("  ", " ")
+        # A blanket policy would expose every user's queries.
+        for statement in policies:
+            assert not re.search(r"using\s*\(\s*true\s*\)", statement, re.IGNORECASE), (
+                f"query_log has a blanket-true policy: {statement!r}"
+            )
 
 
 # ===========================================================================

@@ -31,32 +31,41 @@ export function ConfidencePanel({ signals }: ConfidencePanelProps) {
       <h3 id="confidence-heading">Evidence &amp; confidence</h3>
 
       <p className="muted" data-testid="confidence-no-score">
-        These are the structured states the API returned — not a confidence score. VEDA composes no
-        probability, no percentage and no 0–100 rating, and the API defines none. Each statement
-        below is true only of the field it names.
+        These are the structured states the API returned, not a confidence score. The confidence
+        badge above reports the diplotype call&rsquo;s own value; this panel reports every evidence
+        field separately. VEDA composes no probability, no percentage and no 0–100 rating, and the
+        API defines none. Each statement below is true only of the field it names.
       </p>
 
-      <ul className="signals" data-testid="confidence-signals">
-        {signals.map((signal) => (
-          <li
-            key={signal.key}
-            data-testid={`confidence-signal-${signal.key}`}
-            data-severity={signal.severity}
-          >
-            <p>
-              <span className="badge">
-                {signal.severity === 'caution' ? 'Review' : 'Reported'}
-              </span>{' '}
-              <strong>{signal.label}</strong>{' '}
-              <span className="muted">— asked: {signal.question}</span>
-            </p>
-            <p data-testid={`confidence-value-${signal.key}`}>
-              <strong>{signal.value}</strong>
-            </p>
-            <p className="muted">{signal.detail}</p>
-          </li>
-        ))}
-      </ul>
+      <details className="confidence__details">
+        <summary>
+          {signals.length} structured signal{signals.length === 1 ? '' : 's'}
+          {cautions > 0 ? `, ${cautions} marked Review` : ', none marked Review'} (open to inspect
+          each field)
+        </summary>
+
+        <ul className="signals" data-testid="confidence-signals">
+          {signals.map((signal) => (
+            <li
+              key={signal.key}
+              data-testid={`confidence-signal-${signal.key}`}
+              data-severity={signal.severity}
+            >
+              <p className="signal__head">
+                <span className="badge">
+                  {signal.severity === 'caution' ? 'Review' : 'Reported'}
+                </span>{' '}
+                <strong>{signal.label}</strong>{' '}
+                <span className="muted signal__question">— asked: {signal.question}</span>
+              </p>
+              <p className="signal__value" data-testid={`confidence-value-${signal.key}`}>
+                <strong>{signal.value}</strong>
+              </p>
+              <p className="muted signal__detail">{signal.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
 
       {cautions > 0 ? (
         <p role="status" data-testid="confidence-caution-count">

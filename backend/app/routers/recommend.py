@@ -10,7 +10,8 @@ Full pipeline: genotype + medications → dosing recommendation.
 Hard blocks enforced here (API_SPEC.md error handling + GOLDEN_CASES.md):
   - 404 unsupported_combination — gene/diplotype/guideline has no sourced row
   - 409 conflicting_source_data — BLOCKED-CONFLICTING interaction (G12),
-    raised BEFORE any phenotype computation
+    known_conflicts table lookup (generic conflict detection), or divergent
+    duplicate guideline rows — all raised BEFORE any phenotype computation
   - 422 ambiguous — indeterminate diplotype (G5): recommendation absent
     entirely, genetic_phenotype null, never a guessed standard phenotype
 No stack traces or internal details are ever returned to the client.
@@ -22,6 +23,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
+from app.schemas.errors import ConflictDetectedResponse
 from app.schemas.recommend import (
     AmbiguousRecommendationResponse,
     AncestryCoverage,
@@ -38,6 +40,10 @@ from app.services.ancestry_coverage import (
 )
 from app.services.diplotype_caller import call_diplotype, known_genes
 from app.services.fhir_formatter import build_fhir_bundle
+from app.services.known_conflicts import (
+    check_diplotype_conflict,
+    check_medication_conflict,
+)
 from app.services.phenoconversion_engine import (
     ConflictingSourceDataError,
     apply_phenoconversion,
@@ -78,7 +84,7 @@ router = APIRouter()
         200: {"model": RecommendationResponse},
         400: {"model": GenericErrorResponse},
         404: {"model": UnsupportedRecommendationResponse},
-        409: {"model": ConflictingSourceDataResponse},
+        409: {"model": ConflictDetectedResponse},
         # 422 is overloaded on this endpoint and both shapes are real, so both
         # are declared. The generic {error, message} variants are
         # `indication_required` and `insufficient_data`; the structured variant
@@ -170,6 +176,34 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
                 ).model_dump(),
             )
 
+        # --- known_conflicts: diplotype conflict check. Checked BEFORE the
+        # --- diplotype call so a disputed genotype_input is hard-blocked
+        # --- without any phenotype being computed. E.g. CYP2C19 *2/*17 →
+        # --- 409 with both source positions shown side-by-side (no phenotype,
+        # --- no recommendation). Future conflicts are added as CSV data rows,
+        # --- never as code changes. ---
+        dipl_conflict = check_diplotype_conflict(request.gene, request.genotype_input)
+        if dipl_conflict is not None:
+            return JSONResponse(
+                status_code=409,
+                content=ConflictDetectedResponse(
+                    gene=request.gene,
+                    entity=dipl_conflict.entity,
+                    conflict_description=dipl_conflict.conflict_description,
+                    source_a=dipl_conflict.source_a,
+                    source_a_position=dipl_conflict.source_a_position,
+                    source_b=dipl_conflict.source_b,
+                    source_b_position=dipl_conflict.source_b_position,
+                    message=(
+                        f"The {request.gene} diplotype '{dipl_conflict.entity}' "
+                        f"has an unresolved evidence conflict in the reference "
+                        f"data. No phenotype or recommendation can be computed "
+                        f"until the conflict is adjudicated. See source_a and "
+                        f"source_b for the conflicting positions."
+                    ),
+                ).model_dump(),
+            )
+
         diplotype = call_diplotype(
             gene=request.gene,
             genotype_input=request.genotype_input,
@@ -218,8 +252,35 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
                     ).model_dump(),
                 )
 
+        # --- known_conflicts: medication conflict check. Checked BEFORE
+        # --- phenoconversion so a disputed medication interaction is hard-blocked
+        # --- without any phenotype computation. E.g. CYP2D6 terbinafine →
+        # --- 409 with both source positions shown side-by-side (no phenotype,
+        # --- no recommendation). Generic lookup table replaces hardcoded rules. ---
+        for med in request.active_medications:
+            med_conflict = check_medication_conflict(request.gene, med)
+            if med_conflict is not None:
+                drug_display = med_conflict.entity[:1].upper() + med_conflict.entity[1:]
+                return JSONResponse(
+                    status_code=409,
+                    content=ConflictDetectedResponse(
+                        gene=request.gene,
+                        entity=med_conflict.entity,
+                        conflict_description=med_conflict.conflict_description,
+                        source_a=med_conflict.source_a,
+                        source_a_position=med_conflict.source_a_position,
+                        source_b=med_conflict.source_b,
+                        source_b_position=med_conflict.source_b_position,
+                        message=(
+                            f"{drug_display}'s {request.gene} inhibition strength is "
+                            f"disputed across sources and has not been adjudicated. "
+                            f"This interaction cannot be scored until resolved."
+                        ),
+                    ).model_dump(),
+                )
+
         # --- Medication interactions: BLOCKED-CONFLICTING raises BEFORE any
-        # --- phenotype computation (G12) ---
+        # --- phenotype computation (G12 fallback) ---
         pheno = apply_phenoconversion(
             gene=diplotype.gene,
             genetic_phenotype=diplotype.genetic_phenotype,

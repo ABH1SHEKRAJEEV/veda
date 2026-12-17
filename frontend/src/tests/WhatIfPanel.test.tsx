@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WhatIfPanel } from '../components/WhatIfPanel'
 import type { RecommendRequest, RecommendationResponse } from '../types/api'
-import { G2_RECOMMENDATION, recommendationWith } from './fixtures'
+import { G2_RECOMMENDATION, recommendationWith, requestPath } from './fixtures'
 
 const REQUEST: RecommendRequest = {
   gene: 'CYP2D6',
@@ -42,7 +42,7 @@ function stubFetch(
 ) {
   const calls: Call[] = []
   const impl = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const path = new URL(String(input)).pathname
+    const path = requestPath(input)
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
     calls.push({ path, body })
     const result = handler(body)

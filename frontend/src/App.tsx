@@ -16,16 +16,28 @@
  * Recomputation is automatic: any selection change re-runs the workflow, so
  * adding or removing a medication never leaves a stale cascade or a stale
  * recommendation on screen (UI_SPEC.md "Live Recompute Behavior").
+ *
+ * The prototype notice is a gate, not a banner: `isNoticeOpen` starts `true`, and
+ * while it is open the page is `inert` and `aria-hidden` so nothing behind it can
+ * be operated. Closing it hands focus to the workflow; the one-line caution in the
+ * masthead reopens it.
+ *
+ * The Step 5+ pane doubles as a focused workspace. `isExpanded` moves that same
+ * subtree to a fixed, viewport-filling position over the frame; it is a layout
+ * change only, because no second copy is rendered. Every selection, the settled
+ * API response and the cascade live in state above that subtree, so they survive
+ * entering and leaving the workspace untouched.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { env } from './config/env'
+import { ClinicalWorkspaceBar } from './components/ClinicalWorkspaceBar'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { GeneticResultPanel } from './components/GeneticResultPanel'
 import { MedicationList } from './components/MedicationList'
 import { PatientPanel } from './components/PatientPanel'
 import { PhenoconversionPanel } from './components/PhenoconversionPanel'
-import { PrototypeBanner } from './components/PrototypeBanner'
+import { PrototypeNoticeDialog, PrototypeNoticeMarker } from './components/PrototypeNotice'
 import { RecommendationCard } from './components/RecommendationCard'
 import { ScopeDisclosurePanel } from './components/ScopeDisclosurePanel'
 import { StatePanel } from './components/StatePanel'
@@ -98,6 +110,7 @@ function phenoconversionProps(state: WorkflowState, gene: string, medications: r
     activeMedications: medications,
     recommendationAction: data?.recommendation_action ?? null,
     queryState: cascadeQueryState(state.status, data?.effective_state ?? null),
+    targetDrug: data?.target_drug ?? null,
   }
 }
 
@@ -132,6 +145,11 @@ export default function App() {
   const [indication, setIndication] = useState('')
   const [medications, setMedications] = useState<readonly string[]>([])
   const [ancestry, setAncestry] = useState('')
+  const [isExpanded, setIsExpanded] = useState(false)
+  // The prototype notice gates the page: it is open on load and nothing in the
+  // workflow is operable until it is closed.
+  const [isNoticeOpen, setIsNoticeOpen] = useState(true)
+  const mainRef = useRef<HTMLElement>(null)
 
   const workflowInputs = useMemo(
     () => ({
@@ -155,6 +173,25 @@ export default function App() {
   const comparisonBaseline = currentAnswer(state)
   const recomputing = state.status === 'loading'
 
+  // Closing the gate would otherwise drop focus: the control that closed it is
+  // unmounted with the dialog. Handing it to the workflow means the next Tab
+  // starts inside the page instead of at the top of an aria-hidden tree.
+  useEffect(() => {
+    if (!isNoticeOpen) mainRef.current?.focus()
+  }, [isNoticeOpen])
+
+  // Escape leaves the workspace (R-32: a viewport-filling surface must be
+  // closable from the keyboard). The listener exists only while expanded, so
+  // the key keeps its ordinary meaning for the rest of the page.
+  useEffect(() => {
+    if (!isExpanded) return undefined
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsExpanded(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isExpanded])
+
   const handleGeneChange = (next: string) => {
     // Gene-scoped selections must not survive a gene change: the reference
     // whitelists are per-gene, so a carried-over diplotype or medication would
@@ -172,79 +209,138 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <header className="app__header">
-        <h1>VEDA — Variant &amp; Enzyme Drug-response Analytics</h1>
-        <p className="muted">
-          Pharmacogenomic clinical decision support prototype. Results are computed live by the API;
-          no sample, cached or fallback clinical output is displayed.
-        </p>
-        <PrototypeBanner />
-        {env.warnings.length > 0 ? (
-          <div role="alert" data-testid="env-warnings">
-            {env.warnings.map((warning) => (
-              <p key={warning}>{warning}</p>
-            ))}
-          </div>
-        ) : null}
-      </header>
+    <>
+      {/* While the gate is open the page is not merely dimmed behind it. Two
+          attributes do the holding: `inert` takes it out of the pointer and
+          keyboard order (the platform enforces that, not our CSS) and
+          `aria-hidden` takes it out of the accessibility tree. Both are lifted
+          by the X, and only by the X.
 
-      <main className="app__main" aria-label="VEDA clinical workflow">
-        <ErrorBoundary>
-          <StatusAnnouncer state={state} />
+          `inert` is spread rather than written inline because React 18's JSX
+          types predate the attribute (it is typed in React 19); `''` is the
+          attribute in the form HTML itself defines. */}
+      <div
+        className={isExpanded ? 'app app--expanded' : 'app'}
+        {...(isNoticeOpen ? { inert: '' } : {})}
+        aria-hidden={isNoticeOpen || undefined}
+        data-testid="app-shell"
+      >
+        <header className="app__header">
+          {/* The wordmark carries the identity; the full name sits beneath it as a
+              subtitle, the way a journal sets a title and its own subtitle. Both lines
+              are inside the single `<h1>`, so the accessible name is unchanged. */}
+          <h1>
+            VEDA
+            <span className="masthead__full">
+              Variant &amp; Enzyme Drug-response Analytics
+            </span>
+          </h1>
+          <p className="muted">
+            Pharmacogenomic clinical decision support prototype. Results are computed live by the API;
+            no sample, cached or fallback clinical output is displayed.
+          </p>
+          <PrototypeNoticeMarker onOpen={() => setIsNoticeOpen(true)} />
+          {env.warnings.length > 0 ? (
+            <div role="alert" data-testid="env-warnings">
+              {env.warnings.map((warning) => (
+                <p key={warning}>{warning}</p>
+              ))}
+            </div>
+          ) : null}
+        </header>
 
-          <div className="column column--input">
-            <PatientPanel
-              gene={gene}
-              genotypeInput={genotypeInput}
-              ancestry={ancestry}
-              onGeneChange={handleGeneChange}
-              onGenotypeChange={setGenotypeInput}
-              onAncestryChange={setAncestry}
-            />
+        <main
+          className={isExpanded ? 'app__main app__main--expanded' : 'app__main'}
+          aria-label="VEDA clinical workflow"
+          /* Focusable only so the gate can hand focus to it when it closes
+             (controlled focus, not a tab stop): it stays out of the tab order. */
+          tabIndex={-1}
+          ref={mainRef}
+        >
+          <ErrorBoundary>
+            <StatusAnnouncer state={state} />
 
-            <GeneticResultPanel
-              gene={gene}
-              genotypeInput={genotypeInput}
-              genetic={genetic}
-              status={state.status}
-            />
+            <div className="column column--input">
+              <PatientPanel
+                gene={gene}
+                genotypeInput={genotypeInput}
+                ancestry={ancestry}
+                onGeneChange={handleGeneChange}
+                onGenotypeChange={setGenotypeInput}
+                onAncestryChange={setAncestry}
+              />
 
-            <TargetDrugPanel
-              gene={gene}
-              targetDrug={targetDrug}
-              indication={indication}
-              onTargetDrugChange={handleTargetDrugChange}
-              onIndicationChange={setIndication}
-            />
+              <GeneticResultPanel
+                gene={gene}
+                genotypeInput={genotypeInput}
+                genetic={genetic}
+                status={state.status}
+              />
 
-            <MedicationList
-              gene={gene}
-              selected={medications}
-              recomputing={recomputing}
-              onAdd={(medication) => setMedications((current) => [...current, medication])}
-              onRemove={(medication) =>
-                setMedications((current) => current.filter((item) => item !== medication))
+              <TargetDrugPanel
+                gene={gene}
+                targetDrug={targetDrug}
+                indication={indication}
+                onTargetDrugChange={handleTargetDrugChange}
+                onIndicationChange={setIndication}
+              />
+
+              <MedicationList
+                gene={gene}
+                selected={medications}
+                recomputing={recomputing}
+                onAdd={(medication) => setMedications((current) => [...current, medication])}
+                onRemove={(medication) =>
+                  setMedications((current) => current.filter((item) => item !== medication))
+                }
+                onClear={() => setMedications([])}
+              />
+            </div>
+
+            <div
+              className={
+                isExpanded
+                  ? 'column column--result column--result--expanded'
+                  : 'column column--result'
               }
-              onClear={() => setMedications([])}
-            />
-          </div>
+              aria-busy={recomputing}
+              data-testid="clinical-workspace"
+              data-expanded={isExpanded}
+            >
+              {/* The workspace control sits above Step 5, at the top-right of the
+                  pane, in both modes; only its glyph and name change. */}
+              <ClinicalWorkspaceBar
+                isExpanded={isExpanded}
+                onToggle={() => setIsExpanded((current) => !current)}
+              />
 
-          <div className="column column--result" aria-busy={recomputing}>
-            <PhenoconversionPanel {...phenoconversion} />
+              {/* `loading` only swaps the drawn figure and the step-6 slot for
+                  same-shape placeholders while a recompute is in flight; no
+                  clinical value, state or prop changes with it. */}
+              <PhenoconversionPanel {...phenoconversion} loading={recomputing} />
 
-            {isAnswerState(state) ? (
-              <RecommendationCard state={state} />
-            ) : (
-              <StatePanel state={state} onRetry={retry} />
-            )}
+              {isAnswerState(state) ? (
+                <RecommendationCard state={state} />
+              ) : (
+                <StatePanel state={state} onRetry={retry} />
+              )}
 
-            <WhatIfPanel request={request} current={comparisonBaseline} />
-          </div>
-        </ErrorBoundary>
+              <WhatIfPanel request={request} current={comparisonBaseline} />
+            </div>
+          </ErrorBoundary>
+        </main>
 
-        <ScopeDisclosurePanel />
-      </main>
-    </div>
+        {/* Frame furniture under the panes: the standing scope disclosures stay
+            on screen at all times but no longer occupy a scroll column (layout
+            change only; content and wording are unchanged). */}
+        <div className="app__disclosure">
+          <ScopeDisclosurePanel />
+        </div>
+      </div>
+
+      {/* The gate is a sibling of the page, never a child: it has to stay
+          outside the `aria-hidden` subtree it is holding shut. */}
+      {isNoticeOpen ? <PrototypeNoticeDialog onDismiss={() => setIsNoticeOpen(false)} /> : null}
+    </>
   )
 }

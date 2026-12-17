@@ -152,7 +152,7 @@ export function RecommendationCard({ state }: RecommendationCardProps) {
 
   return (
     <section
-      className={`panel${actionable ? '' : ' panel--notice'}`}
+      className={`panel panel--result${actionable ? '' : ' panel--notice'}`}
       aria-labelledby="recommendation-heading"
       data-testid={actionable ? 'card-recommendation' : 'card-no-recommendation'}
     >
@@ -175,6 +175,26 @@ export function RecommendationCard({ state }: RecommendationCardProps) {
       <p className="muted" data-testid="recommendation-action-description">
         {action.description}
       </p>
+
+      {/* The answer first: the sourced dosing text is the one thing a clinician
+          opens this card for, so it sits directly under the state badges. The
+          context and phenotype pair that justify it follow underneath. */}
+      <section className="subpanel subpanel--answer" aria-labelledby="dosing-heading">
+        <h3 id="dosing-heading">
+          {actionable ? 'Recommendation (verbatim from the sourced row)' : 'Sourced text — not a dose'}
+        </h3>
+        {!actionable ? (
+          <p role="alert" data-testid="no-recommendation-notice">
+            This response does not recommend a dose. Do not administer based on this text alone.
+          </p>
+        ) : null}
+        <p data-testid="recommendation-text">{data.recommendation}</p>
+        <p className="muted" data-testid="evidence-classification">
+          Evidence classification of the selected row:{' '}
+          <strong>{levelTerm.label}</strong>
+        </p>
+        <p className="muted">{levelTerm.description}</p>
+      </section>
 
       <h3>Context</h3>
       <dl className="kv" data-testid="recommendation-context">
@@ -224,23 +244,6 @@ export function RecommendationCard({ state }: RecommendationCardProps) {
           }}
         />
       ) : null}
-
-      <section className="subpanel" aria-labelledby="dosing-heading">
-        <h3 id="dosing-heading">
-          {actionable ? 'Recommendation (verbatim from the sourced row)' : 'Sourced text — not a dose'}
-        </h3>
-        {!actionable ? (
-          <p role="alert" data-testid="no-recommendation-notice">
-            This response does not recommend a dose. Do not administer based on this text alone.
-          </p>
-        ) : null}
-        <p data-testid="recommendation-text">{data.recommendation}</p>
-        <p className="muted" data-testid="evidence-classification">
-          Evidence classification of the selected row:{' '}
-          <strong>{levelTerm.label}</strong>
-        </p>
-        <p className="muted">{levelTerm.description}</p>
-      </section>
 
       {/* Structured states the API returned — never a numeric confidence score. */}
       <ConfidencePanel signals={signals} />
@@ -321,8 +324,11 @@ export function RecommendationCard({ state }: RecommendationCardProps) {
 
       <FhirToggle response={data} />
 
-      <details className="why" open>
-        <summary>Why? — rationale and source attribution</summary>
+      <details className="why">
+        <summary>
+          Why? — rationale and source attribution ({evidenceRows.length} evidence row
+          {evidenceRows.length === 1 ? '' : 's'})
+        </summary>
         <EvidenceTrace trace={trace} rows={evidenceRows} summary={evidenceSummary} />
       </details>
     </section>

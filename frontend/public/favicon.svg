@@ -1,0 +1,21 @@
+<!--
+  VEDA favicon. The double helix marks the discipline (pharmacogenomics: the gene
+  side of the gene-by-drug interaction), and the colours are the interface's own
+  tokens: the deep journal accent on the off-white paper ground. This makes the mark
+  reads as VEDA in a tab or a bookmark list, not as a generic medical cross.
+  Flat strokes only: the icon is a miniature of the same publication language,
+  with no gradient or glow (DESIGN.md).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="26" fill="#f2efe7"/>
+  <g fill="none" stroke="#1f4e79" stroke-width="10" stroke-linecap="round">
+    <path d="M64 12 C 81 12, 90 21, 90 37 C 90 53, 81 62, 64 62 C 47 62, 38 71, 38 87 C 38 103, 47 112, 64 112"/>
+    <path d="M64 12 C 47 12, 38 21, 38 37 C 38 53, 47 62, 64 62 C 81 62, 90 71, 90 87 C 90 103, 81 112, 64 112"/>
+  </g>
+  <g stroke="#6f94b8" stroke-width="8" stroke-linecap="round">
+    <line x1="48" y1="31" x2="80" y2="31"/>
+    <line x1="44" y1="49" x2="84" y2="49"/>
+    <line x1="44" y1="75" x2="84" y2="75"/>
+    <line x1="48" y1="97" x2="80" y2="97"/>
+  </g>
+</svg>

@@ -1,22 +1,117 @@
 /*
- * Functional clinical-interface styles.
+ * VEDA interface styles.
  *
- * Design constraints (Prompt 9 §9/§10, UI_SPEC.md "Accessibility & Clarity"):
- *  - No state is signalled by colour alone. Colour is always a redundant channel;
- *    every badge, chip, node and status carries a text label.
- *  - Visible focus indication on every interactive control.
- *  - Nothing may overflow its container: tables scroll, long traces wrap and
- *    scroll, the layout collapses to one column on narrow viewports.
+ * Direction lives in DESIGN.md (the owner's brief). This file is its execution.
+ * Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.
+ *
+ * Structure, and the reason for each treatment (R-31):
+ *  - masthead  : a banded publication header (heavy top rule, serif wordmark) so the
+ *                page reads as a document that reports a finding, not an app shell.
+ *  - panels    : flat sheets on the paper ground, separated by hairlines. No shadows,
+ *                because nothing here is floating above anything else.
+ *  - the result: ONE raised surface with the only shadow in the file. It is the single
+ *                focal point of the screen; everything else defers to it.
+ *
+ * Deliberately absent, with reasons (not omissions):
+ *  - gradients, glow, glass, texture: they would compete with the trace, which is the
+ *    product (DESIGN.md, "I can inspect exactly why").
+ *  - motion beyond hover/focus: a clinical value must never move on its own, because a
+ *    moving number invites the reader to misattribute it to a new computation.
+ *  - a light/dark toggle: the OS already owns that decision; both palettes are shipped
+ *    and contrast-checked, and no mode is a second-class citizen.
+ *
+ * Non-negotiables carried from the project (UI_SPEC.md):
+ *  - No state is signalled by colour alone. Every state pairs a colour with a distinct
+ *    stroke pattern and a text label.
+ *  - Visible focus on every interactive control.
+ *  - Nothing overflows its container: tables scroll, traces wrap, the layout collapses
+ *    to one column on narrow viewports.
  */
+
+/* ---------------------------------------------------------------------------
+ * Tokens
+ * ------------------------------------------------------------------------- */
 
 :root {
   color-scheme: light dark;
-  --border: #c9ced6;
-  --muted: #5b6472;
-  --notice: #8a5a00;
-  --danger: #a01b1b;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+
+  /* Ground and ink. Off-white, never pure white (owner's brief). */
+  --paper: #f2efe7;
+  --paper-raised: #fbfaf7;
+  --ink: #1a1d21;
+  --ink-muted: #5a6068;
+  --rule: #d9d3c7;
+  /* Control borders must clear WCAG 1.4.11 (3:1 against their background) so an
+   * input's edge is perceivable, not just decorative. #8a8375 sits at 3.27:1 on the
+   * paper ground, with margin above the minimum. */
+  --rule-strong: #8a8375;
+
+  /* The one accent: a deep journal blue, reserved for orientation and links. */
+  --accent: #1f4e79;
+
+  /* State colours: clinical semantics, not palette choices. Same hues as the seed
+   * data and API contract use, so nothing downstream has to be re-learned. */
+  --state-normal: #46586c;
+  --state-changed: #1f6f43;
+  --state-uncertain: #8a5a00;
+  --state-unsupported: #6f4f86;
+  --state-conflicting: #a01b1b;
+  --state-unknown: #5b6570;
+
+  /* The cascade figure is a printed plate: it keeps a light surface in both themes so
+   * the drawing stays legible and reproducible (see `.cascade` notes below). */
+  --figure-plate: #fdfcf9;
+
+  /* The one elevation in the file. It belongs to the recommendation and nothing else:
+   * elevation is how the single focal point of the screen separates from the page, and
+   * a page where everything floats communicates no hierarchy at all. */
+  --elevation: 0 1px 2px rgba(26, 29, 33, 0.08), 0 12px 28px -18px rgba(26, 29, 33, 0.45);
+
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace;
+
+  /* A small, fixed radius set. Radius is hierarchy, not decoration (R-11). */
+  --radius: 3px;
+  --radius-lg: 5px;
+
+  /* Tap targets: 44px minimum (R-03). */
+  --control-height: 2.75rem;
+
+  /* Workbench frame: the masthead and its band are fixed-height furniture, and the
+   * two panes scroll inside the remaining viewport. Both are layout-only values. */
+  --masthead-h: clamp(5.5rem, 4rem + 6vh, 7.25rem);
+  --frame-gap: 0.5rem;
+
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14161a;
+    --paper-raised: #1b1f24;
+    --ink: #e8e5df;
+    --ink-muted: #a8adb5;
+    --rule: #2e343b;
+    /* Same 1.4.11 requirement in dark mode: 3.86:1 on the raised sheet. */
+    --rule-strong: #727b87;
+    --accent: #93bde3;
+
+    /* Same five hues, lifted for legibility on the dark ground. The mapping is
+     * unchanged: changed is still the green, conflict is still the red. */
+    --state-normal: #9db0c6;
+    --state-changed: #6cc493;
+    --state-uncertain: #d6a44a;
+    --state-unsupported: #b79ccc;
+    --state-conflicting: #e5837f;
+    --state-unknown: #9aa3ad;
+
+    /* A cast shadow is nearly invisible on a dark ground, so the dark elevation also
+     * lifts the sheet's own surface. Same intent, different means. */
+    --elevation: 0 12px 28px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
 }
 
 * {
@@ -26,157 +121,360 @@
 body {
   margin: 0;
   padding: 0;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-/* Visible keyboard focus on every interactive element. */
+/* Visible keyboard focus everywhere, on a colour that cannot be confused with a
+ * clinical state (R-32). */
 :focus-visible {
-  outline: 3px solid Highlight;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-.app__main {
-  display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.6fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-@media (max-width: 940px) {
-  .app__main {
-    grid-template-columns: 1fr;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }
 
+/* Prose blocks carry the document voice; the instrument layer stays sans. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+p {
+  margin: 0.5rem 0;
+  max-width: 68ch;
+}
+
+/* Prose carries API text verbatim, and some of it is a single long unbroken
+ * token: the longest in the seed data is a 73-character publication URL in
+ * `source_citation`, and the longest reasoning-path token measured is 44
+ * characters (`ancestry_allele_frequency`-style identifiers). Those arrive in
+ * `<dd>`, `<td>` and the trace, which already break them; a `<p>` or `<li>` that
+ * does not would let the token set its container's width on a narrow viewport
+ * and push the page sideways. This only affects text that would not otherwise
+ * fit, so it completes the standing "nothing overflows its container" rule
+ * rather than changing any layout that already fits. */
+p,
+li {
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+/* Inline code inherits its parent's size: monospace already reads as machine text, and
+ * shrinking it below the surrounding prose would push it under the 0.8rem floor. */
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-size: 1em;
+}
+
+/* ---------------------------------------------------------------------------
+ * Shell: a fixed workbench frame (design change, owner-approved)
+ * ------------------------------------------------------------------------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  /* Page-level scroll is removed above 1000px: each pane scrolls internally.
+   * Below that the frame releases and the document scrolls as before. */
+  overflow: hidden;
+}
+
+/* Masthead: the heavy top rule is the journal convention that says "this is a
+ * report" before any word is read. It becomes fixed-height furniture. */
+.app__header {
+  flex: none;
+  border-top: 3px solid var(--ink);
+  padding: 1.25rem 1.5rem 1rem;
+  /* Wordmark left, the configuration warnings right, and the one-line prototype
+   * caution on its own full-width line under them. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.5rem;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.app__header h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem);
+  text-wrap: balance;
+}
+
+/* The full product name: a subordinate line under the wordmark, the way a journal
+ * sets a title and its subtitle. */
+.masthead__full {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: clamp(1rem, 0.92rem + 0.3vw, 1.15rem);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-muted);
+  max-width: 40ch;
+}
+
+/* The config warnings hold their full text, capped so a long line wraps inside
+ * their cell instead of pushing the wordmark off its baseline. Content and
+ * wording are unchanged. */
+.app__header [role='alert'] {
+  flex: 1 1 24rem;
+  max-width: 44rem;
+  margin: 0;
+}
+
+/* The standing prototype caution, reduced to one line under the masthead. It is
+ * a control, not static text: the full notice wording stays one click away all
+ * session (PrototypeNotice). The left edge is the same state edge the notice
+ * carries, so the reader recognises the same caution in its short form, and the
+ * words beside it say the state, so colour is never the only signal. */
+.masthead__caution {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0.35rem 0 0.35rem 0.8rem;
+  border: 0;
+  border-left: 4px solid var(--state-uncertain);
+  border-radius: 0;
+  background: transparent;
+  color: var(--state-uncertain);
+  font-weight: 600;
+  text-align: left;
+  /* A dashed underline is the project's "caution, not an error" mark, and the
+   * only affordance this control needs: it reads as text the reader can open. */
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+}
+
+/* The caution keeps its own state colour on hover; the base button turns the
+ * border accent blue, which would recolour a clinical state (R-31). */
+.masthead__caution:hover:not(:disabled) {
+  border-color: var(--state-uncertain);
+  text-decoration-style: solid;
+}
+
+/* The workbench: left = selections (steps 1-4), right = reasoning (5-6).
+ * `overflow: hidden` hands scrolling to the panes. */
+.app__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  /* The result pane carries the finding and the four-column cascade figure, so it
+   * takes the larger share (about 47 / 53 at 1440px). The input pane still fits
+   * every field comfortably. */
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.6fr);
+  gap: var(--frame-gap);
+  padding: 0 1.5rem 0.75rem;
+  align-items: stretch;
+  border-top: 1px solid var(--rule);
+}
+
+/* Layout restructure, CSS-only: same DOM order, same data flow. Each pane gets
+ * the page's scroll so the workbench fits the viewport instead of the page
+ * growing past it. The full scope disclosure moves out of the columns and
+ * becomes frame furniture under the panes (still one instance, still full). */
 .column {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  padding: 1rem 0.35rem 1.5rem 0;
+  scrollbar-width: thin;
+}
+
+/* The input column holds the selections; the result column holds the finding. */
+.column--input {
   min-width: 0;
 }
+
+.column--result {
+  min-width: 0;
+}
+
+/* Scope disclosure: below the workbench, single line of frame furniture. It
+ * scrolls rather than truncates so no disclosure is hidden. */
+.app__disclosure {
+  flex: none;
+  margin: 0 1.5rem;
+  padding: 0.4rem 0 0.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+.app__disclosure ul {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  max-height: 2.7em;
+  line-height: 1.35;
+  overflow-y: auto;
+}
+
+.app__disclosure li {
+  margin: 0;
+}
+
+.app__disclosure h2 {
+  display: none;
+}
+
+/* Hairline keeps reading as the separator of the two work areas while each
+ * pane scrolls independently. */
+.app__disclosure + * {
+  border-top: 0;
+}
+
+@media (max-width: 1000px) {
+  .app {
+    height: auto;
+    overflow: visible;
+  }
+
+  .app__main {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 0 1.5rem 0.75rem;
+  }
+
+  /* Panes become normal flow again; the page scrolls as one document. */
+  .column {
+    overflow: visible;
+    padding: 0;
+    gap: 1.75rem;
+  }
+
+  /* The masthead returns to a stacked header on narrow screens. */
+  .app__header [role='alert'] {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Panels
+ * ------------------------------------------------------------------------- */
 
 .panel,
 .subpanel {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1rem;
   min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.35rem;
+  background: var(--paper-raised);
 }
 
+/* The result: the only raised surface on the page (see `--elevation`). It is the
+ * finding, so it is the one thing allowed to sit above the page plane. */
+.panel--result {
+  box-shadow: var(--elevation);
+  border-color: var(--rule-strong);
+}
+
+/* Where the accent goes, and nowhere else: the rule under the conclusion's heading.
+ * The accent has one job, orientation, and it is spent on the one line a clinician
+ * scans for. Zero accents would be sterile; an accent on every surface would stop
+ * being an accent. */
+.panel--result .step-heading {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--accent);
+}
+
+/* Nested panel: the inner sheet loses its own border weight so the pair reads as one
+ * block with a subsection, not as two competing cards. */
 .subpanel {
   margin-top: 1rem;
+  border-color: var(--rule);
+  background: transparent;
 }
 
 .subpanel__heading {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
+  font-size: 1.02rem;
 }
 
+/* A panel whose content is a standing caution or a failure. The left edge is one of
+ * the few edges in this file that carries meaning rather than decoration: it marks a
+ * real state, and it is always accompanied by the words that state (never colour
+ * alone). */
 .panel--notice {
-  border-color: var(--notice);
-  border-left-width: 6px;
+  border-left: 4px solid var(--state-uncertain);
 }
 
 .panel--error {
-  border-color: var(--danger);
-  border-left-width: 6px;
+  border-left: 4px solid var(--state-conflicting);
 }
 
-.notice {
-  border-left: 4px solid var(--notice);
-  padding-left: 0.75rem;
-  margin: 0.75rem 0;
-}
+/* ---------------------------------------------------------------------------
+ * Type primitives
+ * ------------------------------------------------------------------------- */
 
-.banner {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin: 0.75rem 0;
-}
-
-.banner--prototype {
-  border-color: var(--notice);
-  border-left-width: 6px;
-}
-
-/* Step headings: the numbering is the information hierarchy. */
+/* Step headings are the interface's argument order: 1 input, 2 genetic result,
+ * 3 prescription, 4 medications, 5 transformation, 6 recommendation. The number is
+ * set as a marginal numeral, like a numbered clause in a paper. */
 .step-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
+  gap: 0.6rem;
+  margin: 0 0 0.85rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 1.12rem;
 }
 
 .step-heading__step {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.05rem 0.5rem;
+  font-family: var(--font-mono);
+  /* 0.8rem is the floor for HTML text in this interface (DESIGN.md). The step marker
+   * is the smallest type on the page and still clears it. */
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
   white-space: nowrap;
+  /* Not a pill and not a badge: a plain marker, because it marks position, it does
+   * not report a status (R-09, R-11). */
+  border: 0;
+  padding: 0;
 }
 
 .step-heading__title {
-  font-weight: 700;
-}
-
-/* Genetic → effective side-by-side comparison. */
-.compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  margin: 0.5rem 0;
-}
-
-@media (max-width: 620px) {
-  .compare {
-    grid-template-columns: 1fr;
-  }
-}
-
-.compare__col {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.75rem;
-  min-width: 0;
-}
-
-.compare__col h3 {
-  margin-top: 0;
-  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .muted {
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
 }
 
 label {
   font-weight: 600;
-}
-
-select,
-button {
-  font: inherit;
-  padding: 0.4rem;
-  max-width: 100%;
+  font-size: 0.94rem;
 }
 
 .row {
@@ -188,27 +486,30 @@ button {
 }
 
 .recompute-status {
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: 0.86rem;
+  color: var(--ink-muted);
 }
 
+/* Term/definition pairs. Tabular figures so scores line up down the column. */
 .kv {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.25rem 0.75rem;
-  margin: 0.5rem 0;
+  gap: 0.3rem 1rem;
+  margin: 0.75rem 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .kv dt {
   font-weight: 600;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
 }
 
 .kv dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
-/* On narrow screens the term/definition pair stacks instead of overflowing. */
 @media (max-width: 560px) {
   .kv {
     grid-template-columns: 1fr;
@@ -216,21 +517,69 @@ button {
   }
 
   .kv dd {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.6rem;
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * Controls
+ * ------------------------------------------------------------------------- */
+
+select,
+button,
+input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  max-width: 100%;
+}
+
+select,
+button {
+  min-height: var(--control-height);
+  padding: 0.5rem 0.7rem;
+}
+
+select {
+  padding-right: 0.5rem;
+}
+
+button {
+  cursor: pointer;
+  /* MOTION 1: hover and focus only, and only the surface changes. */
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+button:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  color: var(--ink-muted);
+  background: transparent;
+  border-style: dashed;
+}
+
+/* Badges report a value (confidence, evidence level, a phenotype term), so they are
+ * labels, not pills: small radius, hairline, tabular figures (R-09, R-11). */
 .badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem 0.5rem;
 }
 
 .badge {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  padding: 0.2rem 0.5rem;
   font-size: 0.85rem;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
 }
 
 .chips {
@@ -239,83 +588,144 @@ button {
   gap: 0.5rem;
   list-style: none;
   padding: 0;
-  margin: 0.5rem 0;
+  margin: 0.6rem 0;
 }
 
 .chip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.3rem 0.6rem;
+  gap: 0.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.7rem;
+  background: var(--paper-raised);
   overflow-wrap: anywhere;
 }
 
+/* A chip's flag is a real state (blocked, unsupported, unknown), so it gets the
+ * state colour plus its words. */
 .chip__flag {
   flex-basis: 100%;
   font-size: 0.85rem;
-  color: var(--notice);
+  color: var(--state-uncertain);
 }
 
 /* ---------------------------------------------------------------------------
- * Cascade graph
+ * Notices
+ * ------------------------------------------------------------------------- */
+
+.notice {
+  border-left: 4px solid var(--state-uncertain);
+  padding: 0.15rem 0 0.15rem 0.8rem;
+  margin: 0.9rem 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Genetic vs effective comparison
+ * ------------------------------------------------------------------------- */
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 0.9rem 0;
+}
+
+@media (max-width: 620px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The two columns are the separation the project requires (AGENTS.md Rule #4), so the
+ * hairline between them is structure, not decoration. */
+.compare__col {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 0.85rem 0.95rem;
+  min-width: 0;
+}
+
+.compare__col h3 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * Cascade figure (printed plate)
  *
- * Every status below pairs a colour with a distinct stroke PATTERN and always
- * carries a text label inside the node, in the legend and in the table. Colour
- * is a redundant channel; it is never the only signal (Prompt 10 §8).
+ * Every status pairs a colour with a DISTINCT stroke pattern and always carries a text
+ * label inside the node, in the legend and in the table. Colour is a redundant channel
+ * and is never the only signal.
+ *
+ * The plate stays light in dark mode on purpose: this is a drawing, and a drawing that
+ * traded its fill colours for a theme would stop being reproducible. Text on the plate
+ * is ink on paper in both themes, which is why these values are literals rather than
+ * theme tokens.
  * ------------------------------------------------------------------------- */
 
 .legend {
   list-style: none;
   padding: 0;
   margin: 0.5rem 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-  font-size: 0.85rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem 1.1rem;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 620px) {
+  .legend {
+    grid-template-columns: 1fr;
+  }
 }
 
 .legend__swatch {
   display: inline-block;
   width: 1rem;
   height: 0.75rem;
-  border: 2px solid #4a5a6a;
-  border-radius: 3px;
-  margin-right: 0.35rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: 2px;
+  margin-right: 0.4rem;
   vertical-align: middle;
+  background: transparent;
 }
 
 .legend__swatch--normal {
   border-style: solid;
+  border-color: var(--state-normal);
 }
 
 .legend__swatch--changed {
   border-style: solid;
   border-width: 4px;
-  border-color: #1f6f43;
+  border-color: var(--state-changed);
 }
 
 .legend__swatch--uncertain {
   border-style: dashed;
-  border-color: #8a5a00;
+  border-color: var(--state-uncertain);
 }
 
 .legend__swatch--unsupported {
   border-style: dotted;
-  border-color: #7a5c8f;
+  border-color: var(--state-unsupported);
 }
 
 .legend__swatch--conflicting {
   border-style: double;
   border-width: 5px;
-  border-color: #a01b1b;
+  border-color: var(--state-conflicting);
 }
 
 .legend__swatch--unknown {
   border-style: dashed;
-  border-color: #6b7280;
+  border-color: var(--state-unknown);
 }
 
 .legend__label {
@@ -323,7 +733,7 @@ button {
 }
 
 .cascade__figure {
-  margin: 0.5rem 0;
+  margin: 0.75rem 0;
   min-width: 0;
 }
 
@@ -331,19 +741,21 @@ button {
 .cascade__scroll {
   overflow: auto;
   max-height: 30rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--figure-plate);
 }
 
 .cascade {
   display: block;
-  background: #fff;
+  background: var(--figure-plate);
 }
 
 .cascade__col {
-  font-size: 11px;
-  fill: #1f2937;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  fill: #3b4148;
+  font-weight: 700;
 }
 
 .cascade__edge {
@@ -352,7 +764,7 @@ button {
 }
 
 .cascade__edge--normal {
-  stroke: #4a5a6a;
+  stroke: #5d7186;
 }
 
 .cascade__edge--changed {
@@ -366,7 +778,7 @@ button {
 }
 
 .cascade__edge--unsupported {
-  stroke: #7a5c8f;
+  stroke: #6f4f86;
   stroke-dasharray: 2 3;
 }
 
@@ -377,7 +789,7 @@ button {
 }
 
 .cascade__edge--unknown {
-  stroke: #6b7280;
+  stroke: #667079;
   stroke-dasharray: 3 3;
 }
 
@@ -386,38 +798,38 @@ button {
 }
 
 .cascade__node--normal {
-  stroke: #4a5a6a;
-  fill: #f4f7fa;
+  stroke: #5d7186;
+  fill: #f4f6f8;
 }
 
 .cascade__node--changed {
   stroke: #1f6f43;
-  fill: #e8f7ec;
+  fill: #e9f6ee;
   stroke-width: 4;
 }
 
 .cascade__node--uncertain {
   stroke: #8a5a00;
-  fill: #fdf5e6;
+  fill: #fdf4e4;
   stroke-dasharray: 6 3;
 }
 
 .cascade__node--unsupported {
-  stroke: #7a5c8f;
-  fill: #f4eef9;
+  stroke: #6f4f86;
+  fill: #f3eef8;
   stroke-dasharray: 2 3;
 }
 
 .cascade__node--conflicting {
   stroke: #a01b1b;
-  fill: #fdeaea;
+  fill: #fdeceb;
   stroke-width: 3;
   stroke-dasharray: 8 2 2 2;
 }
 
 .cascade__node--unknown {
-  stroke: #6b7280;
-  fill: #f3f4f6;
+  stroke: #667079;
+  fill: #f2f3f5;
   stroke-dasharray: 3 3;
 }
 
@@ -426,25 +838,54 @@ button {
 }
 
 .cascade__label {
-  font-size: 12px;
-  fill: #111827;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  fill: #15202b;
 }
 
 .cascade__sublabel {
-  font-size: 9px;
-  fill: #4b5563;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  fill: #3b4148;
 }
 
 .cascade__status {
-  font-size: 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 700;
-  fill: #374151;
+  fill: #3b4148;
   text-transform: uppercase;
 }
 
 .cascade__edgelabel {
-  font-size: 9px;
-  fill: #4b5563;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  fill: #2f363e;
+}
+
+/* Above the phone breakpoint the drawing scales to the pane width so all four
+ * columns, including the recommendation consequence, are visible at once. On a
+ * narrow screen it keeps its intrinsic size and scrolls instead of shrinking to
+ * unreadable type. */
+@media (min-width: 700px) and (max-width: 999px), (min-width: 1200px) {
+  .cascade {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.cascade__equivalent {
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.5rem;
+}
+
+.cascade__equivalent > summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.3rem 0;
 }
 
 .cascade__text {
@@ -452,27 +893,40 @@ button {
 }
 
 .cascade__text h4 {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
 }
 
+/* ---------------------------------------------------------------------------
+ * Evidence and interaction details
+ * ------------------------------------------------------------------------- */
+
+/* No left stripe here: this block carries no state, so a coloured edge would be
+ * decoration (R-31). The hairline and heading do the separation. */
 .interaction-details {
-  border-left: 4px solid var(--border);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
 }
 
-/*
- * Evidence & confidence signals (Prompt 11 §2/§7).
- * Plain blocks, not colour-coded chips: the severity WORD ("Review" /
- * "Reported") carries the meaning, so nothing depends on colour alone.
- */
 .signals {
   list-style: none;
   padding-left: 0;
-  margin: 0.5rem 0;
+  margin: 0.6rem 0;
 }
 
+/* A signal row's edge marks severity, and `data-severity` is set only when there is a
+ * severity to mark. Each row is a compact two-column read-out: the field it names
+ * on the left, the value and its detail on the right. */
 .signals > li {
-  border-left: 4px solid var(--border);
-  padding: 0.4rem 0 0.4rem 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  gap: 0.1rem 1rem;
+  border-left: 4px solid var(--rule);
+  padding: 0.3rem 0 0.3rem 0.75rem;
   margin-bottom: 0.6rem;
 }
 
@@ -481,10 +935,47 @@ button {
 }
 
 .signals p {
-  margin: 0.15rem 0;
+  margin: 0;
 }
 
-/* Tables scroll rather than clip (Prompt 9 §10). */
+.signal__head {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.signal__value {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.signal__detail {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 0.86rem;
+}
+
+.signal__question {
+  display: block;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 560px) {
+  .signals > li {
+    grid-template-columns: 1fr;
+  }
+
+  .signal__head,
+  .signal__value,
+  .signal__detail {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Tables (publication style: horizontal rules, tabular figures)
+ * ------------------------------------------------------------------------- */
+
 .table-scroll {
   overflow-x: auto;
   max-width: 100%;
@@ -494,43 +985,438 @@ table {
   border-collapse: collapse;
   width: 100%;
   min-width: 36rem;
+  font-variant-numeric: tabular-nums;
 }
 
 caption {
   text-align: left;
-  font-size: 0.85rem;
-  color: var(--muted);
-  padding-bottom: 0.35rem;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  padding-bottom: 0.4rem;
 }
 
 th,
 td {
-  border: 1px solid var(--border);
-  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.45rem 0.6rem;
   text-align: left;
   vertical-align: top;
   font-size: 0.9rem;
-  overflow-wrap: anywhere;
+  /* `break-word` only splits a word that cannot fit on its own line; `anywhere`
+   * split ordinary identifiers like "Changed" whenever a column was narrow. */
+  overflow-wrap: break-word;
 }
 
-/* Long reasoning traces wrap and scroll instead of running off the card. */
+th {
+  border-bottom: 2px solid var(--rule-strong);
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* Each table gets a width its columns can actually live in and scrolls
+ * horizontally inside `.table-scroll` rather than crushing identifiers into
+ * mid-word fragments. Short identifier columns never wrap. */
+[data-testid='cascade-nodes'],
+[data-testid='cascade-relationships'] {
+  min-width: 46rem;
+}
+
+[data-testid='evidence-sources'] {
+  min-width: 68rem;
+}
+
+[data-testid='cascade-nodes'] td:nth-child(-n + 3),
+[data-testid='cascade-relationships'] td:nth-child(-n + 3),
+[data-testid='evidence-sources'] td:nth-child(1),
+[data-testid='evidence-sources'] td:nth-child(2),
+[data-testid='evidence-sources'] td:nth-child(3),
+[data-testid='evidence-sources'] td:nth-child(5) {
+  white-space: nowrap;
+}
+
+tbody tr:last-child th,
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Reasoning trace, FHIR payload
+ * ------------------------------------------------------------------------- */
+
 .trace {
   max-height: 22rem;
   overflow: auto;
   overflow-wrap: anywhere;
-  padding-left: 1.25rem;
+  padding-left: 1.4rem;
+}
+
+.trace li {
+  margin-bottom: 0.4rem;
+}
+
+.fhir__details {
+  margin-top: 0.75rem;
+}
+
+/* The answer sub-panel is the one place the reader looks first: a paper-toned
+ * inset sheet and a slightly larger text size, no extra colour. */
+.subpanel--answer {
+  background: var(--paper);
+  border-color: var(--rule-strong);
+}
+
+.subpanel--answer [data-testid='recommendation-text'] {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+/* The confidence detail is a disclosure too: the summary line carries the
+ * count, and the per-field read-out opens on demand. */
+.confidence__details {
+  margin: 0.4rem 0 0.6rem;
+}
+
+.confidence__details > summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.35rem 0;
+  color: var(--ink);
+}
+
+/* The trace is one click away, not 2,000 pixels of open page. */
+details.why {
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.5rem;
+}
+
+details.why > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.35rem 0;
+}
+
+.fhir__details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 0.35rem 0;
 }
 
 .fhir pre,
 .why pre {
   max-height: 24rem;
   overflow: auto;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
-/* Visually hidden but available to screen readers (live region). */
+/* ---------------------------------------------------------------------------
+ * Loading skeletons
+ *
+ * Placeholders reserve the slot of the answer that is being computed, so a
+ * recompute keeps the screen's structure instead of flashing blank (R-27:
+ * the loading state is part of the design, not an afterthought). They carry
+ * no clinical content: no value, term or dose text can be misread as data.
+ *
+ * Motion: the shimmer is the file's only keyframe animation and the one
+ * exception to MOTION 1, written down here (R-31): it distinguishes
+ * "computing" from "empty" at a glance. It never runs under
+ * prefers-reduced-motion, which the global reduce block above already stops.
+ * ------------------------------------------------------------------------- */
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+}
+
+/* `.skeleton--cascade` is a flat block inside the existing cascade subpanel,
+ * so it reuses that surface instead of drawing a second one. */
+.skeleton--cascade {
+  border: 0;
+  background: transparent;
+  padding: 0.75rem 0;
+}
+
+.skeleton__block {
+  height: var(--skeleton-h, 1rem);
+  border-radius: var(--radius);
+  background: linear-gradient(
+    90deg,
+    var(--paper) 0%,
+    var(--paper-raised) 40%,
+    var(--paper) 80%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s linear infinite;
+}
+
+/* A placeholder must also sit still for a reader who cannot parse motion
+ * (prefers-reduced-motion): the shimmer stops and the block keeps its tint. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton__block {
+    animation: none;
+    background: var(--paper);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* The cascade placeholder: the printed plate, with greyed rectangles in the
+ * places the drawn nodes will land. Pure geometry, no content. */
+.skeleton__plate {
+  position: relative;
+  height: 14rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--figure-plate);
+  margin-bottom: 0.65rem;
+  overflow: hidden;
+}
+
+.skeleton__node {
+  position: absolute;
+  width: 8.5rem;
+  height: 2.6rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  opacity: 0.85;
+}
+
+.skeleton__node--enzyme {
+  border-style: dashed;
+}
+
+/* ---------------------------------------------------------------------------
+ * Clinical workspace (expanded mode)
+ *
+ * The Step 5+ pane detaches from the frame and becomes the viewport. This is a
+ * positioning change applied to the existing subtree, never a second render of
+ * it, so the two modes cannot disagree about a clinical value. State lives above
+ * the pane and is untouched by the transition.
+ * ------------------------------------------------------------------------- */
+
+.workspace-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: none;
+}
+
+.workspace-bar__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Glyph + label control, sitting at the top-right of the pane in both modes:
+ * `margin-left: auto` pushes it there whether or not the title is present, and
+ * the bar adds no surface of its own (no fill, no border, no shadow) in normal
+ * mode. The base button already carries the 44px tap target, the hairline
+ * border, the hover treatment and the focus ring. */
+.workspace-bar__toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: auto;
+  padding: 0 0.8rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.workspace-bar__toggle svg {
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* While expanded the frame itself must not scroll: the masthead stays put and
+ * the workspace scrolls inside what is left. The doubled class outranks the
+ * narrow-viewport rule that releases the frame. */
+.app.app--expanded {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* One column, so the workspace runs the full width of the frame. Everything the
+ * masthead carries stays where it is, which is deliberate: the prototype caution
+ * line and the scope disclosures stay readable while a result is on screen
+ * (PrototypeNoticeMarker), so the workspace takes the viewport BELOW it rather
+ * than covering it. The band it gives up is the price of that rule. */
+.app__main.app__main--expanded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Steps 1-4 leave the layout while the workspace is open. They are hidden, not
+ * unmounted, so closing restores them exactly as they were; hidden also keeps
+ * them out of the tab order and out of the workspace's scroll. */
+.app__main--expanded .column--input {
+  display: none;
+}
+
+/* The workspace is the grid's single cell, stretched to the frame's remaining
+ * height, and it owns the only scrollbar in the frame. No fixed positioning and
+ * no z-index are involved, so nothing can be layered over the masthead by
+ * accident. */
+.column--result--expanded {
+  padding: 0 0 1.5rem;
+  overflow-y: auto;
+  gap: 1rem;
+}
+
+/* The close control stays reachable at any scroll position, which matters most
+ * in the long states (a full evidence trace). The hairline is the same
+ * structural device the rest of the document uses to separate two registers. */
+.column--result--expanded .workspace-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.25rem 0 0.6rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The workspace exists to give the figure room, and the figure is drawn to a
+ * fixed intrinsic size (`cascadeLayout.ts` geometry), so a wider box alone would
+ * leave it sitting at the same small scale inside empty space. Scaling it to the
+ * pane is the actual fix: one `viewBox`, no geometry change, no semantic change.
+ * It is also the one place the figure's internal 9-12px SVG type can honestly be
+ * lifted, since scaling is proportional rather than a half-done retune of the
+ * type metrics (see the open item in ACCEPTANCE_CRITERIA.md). Normal mode keeps
+ * the plate at its intrinsic size and scrolls, exactly as before. */
+.column--result--expanded .cascade {
+  width: 100%;
+  height: auto;
+}
+
+/* The room the workspace buys, now that the drawing fills it: a taller box for
+ * the scaled plate, so the figure is not clipped by the old 30rem cap. */
+.column--result--expanded .cascade__scroll {
+  max-height: min(72vh, 48rem);
+}
+
+/* ---------------------------------------------------------------------------
+ * Prototype gate
+ *
+ * The notice opens as a gate rather than sitting in the masthead: the full caution
+ * is read once, before the page behind it can be used at all. Two consequences,
+ * both deliberate:
+ *  - The scrim is what separates the sheet from the page, which is why the sheet
+ *    carries no `--elevation`. That token belongs to the recommendation and to
+ *    nothing else (DESIGN.md, R-31).
+ *  - Nothing dims and nothing slides in. MOTION 1 means the gate is simply there,
+ *    and a notice that animated would be the only moving thing in the file.
+ * ------------------------------------------------------------------------- */
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+  /* Ink at half strength: the page stays identifiable behind the gate without
+   * competing with the words on it. No blur: glass is not part of this language. */
+  background: rgb(26 29 33 / 0.55);
+}
+
+.gate__sheet {
+  position: relative;
+  width: min(52rem, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.6rem 4.2rem 1.6rem 1.6rem;
+  border: 1px solid var(--rule);
+  /* The same state edge the caution carries in the masthead and on the page. */
+  border-left: 4px solid var(--state-uncertain);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+}
+
+.gate__sheet h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+/* The X sits in the sheet's top-right corner, where it is looked for, and is the
+ * first thing in the sheet's source order, so it takes focus as the gate opens.
+ * Sized to the same 44px tap target as every other control here. */
+.gate__close {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+}
+
+.gate__close svg {
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.gate__hint {
+  margin-bottom: 0;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+}
+
+.gate__actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.gate__continue {
+  font-weight: 600;
+}
+
+/* Narrow screens: the sheet takes the width it is given, and the measure is the
+ * viewport, so the padding that holds the X clear of the prose shrinks with it. */
+@media (max-width: 560px) {
+  .gate {
+    padding: 0.75rem;
+  }
+
+  .gate__sheet {
+    padding: 1.35rem 3.5rem 1.35rem 1.15rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Screen-reader-only live region
+ * ------------------------------------------------------------------------- */
+
 .sr-only {
   position: absolute;
   width: 1px;

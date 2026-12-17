@@ -1,0 +1,260 @@
+{
+  "diplotype": {
+    "gene": "CYP2C19",
+    "diplotype": "*1/*2",
+    "genetic_phenotype": "intermediate",
+    "confidence": "high",
+    "is_ambiguous": false,
+    "ambiguous_alternatives": [],
+    "reasoning_path": [
+      "star_allele_reference seed data: gene=CYP2C19, diplotype=*1/*2, source=CPIC 2022 Update (PMC9287492 Table 1)"
+    ]
+  },
+  "recommend": {
+    "gene": "CYP2C19",
+    "target_drug": "clopidogrel",
+    "diplotype": "*1/*2",
+    "genetic_phenotype": "intermediate",
+    "genetic_activity_score": null,
+    "effective_phenotype": "intermediate",
+    "effective_activity_score": null,
+    "phenoconversion_applied": false,
+    "effective_state": "resolved",
+    "contributing_edges": [],
+    "interaction_warnings": [
+      "esomeprazole is a strong CYP2C19 inhibitor. CYP2C19 has no CPIC-established phenoconversion algorithm; no phenotype shift applied. Reviewed as an interaction warning only.",
+      "fluvoxamine is a strong CYP2C19 inhibitor. CYP2C19 has no CPIC-established phenoconversion algorithm; no phenotype shift applied. Reviewed as an interaction warning only."
+    ],
+    "recommendation": "Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+    "evidence_level": "Strong",
+    "recommendation_action": "recommendation_provided",
+    "is_ambiguous": false,
+    "ambiguity": null,
+    "evidence_sources": [
+      {
+        "kind": "cpic_guideline",
+        "row_id": "15",
+        "source_class": "cpic_guideline",
+        "citation": "CPIC 2022 Update (doi:10.1002/cpt.2526; PMC9287492 Table 2, ACS and/or PCI column). Strength raised from Moderate to Strong for IMs in the 2022 update.",
+        "fields": {
+          "gene": "CYP2C19",
+          "drug": "clopidogrel",
+          "phenotype": "intermediate",
+          "indication": "ACS/PCI",
+          "evidence_level": "Strong"
+        }
+      },
+      {
+        "kind": "enzyme_interaction_reference",
+        "row_id": "12",
+        "source_class": null,
+        "citation": "FDA-approved clopidogrel label, Sections 5.1 and 7.1 (accessdata.fda.gov)",
+        "fields": {
+          "drug": "esomeprazole",
+          "enzyme": "CYP2C19",
+          "interaction_type": "inhibitor",
+          "strength": "strong"
+        }
+      },
+      {
+        "kind": "enzyme_interaction_reference",
+        "row_id": "10",
+        "source_class": null,
+        "citation": "FDA Drug Development and Drug Interactions Table. Audit finding D, independently confirmed: 2023 Frontiers paper (PMC10285291) and 2026 medRxiv preprint (10.64898/2026.06.23.26356327) both treat CYP2C19 phenoconversion as an active, unresolved research question with no CPIC-endorsed quantitative rule - do not copy the CYP2D6 activity-score-adjustment approach onto CYP2C19.",
+        "fields": {
+          "drug": "fluvoxamine",
+          "enzyme": "CYP2C19",
+          "interaction_type": "inhibitor",
+          "strength": "strong"
+        }
+      }
+    ],
+    "reasoning_path": [
+      "star_allele_reference seed data: gene=CYP2C19, diplotype=*1/*2, source=CPIC 2022 Update (PMC9287492 Table 1)",
+      "enzyme_interaction_reference row id: 12 (drug=esomeprazole, enzyme=CYP2C19, type=inhibitor, strength=strong) \u2014 NO PHENOTYPE SHIFT for CYP2C19 (no CPIC-established phenoconversion algorithm; audit finding D)",
+      "enzyme_interaction_reference row id: 10 (drug=fluvoxamine, enzyme=CYP2C19, type=inhibitor, strength=strong) \u2014 NO PHENOTYPE SHIFT for CYP2C19 (no CPIC-established phenoconversion algorithm; audit finding D)",
+      "phenoconversion result: gene=CYP2C19, genetic_phenotype=intermediate (preserved unchanged), genetic_activity_score=undefined, effective_state=resolved, effective_activity_score=undefined, effective_phenotype=intermediate, phenoconversion_applied=false",
+      "cpic_guideline row id: 15 (source_class=cpic_guideline) \u2014 recommendation selected from effective_phenotype='intermediate'; source: CPIC 2022 Update (doi:10.1002/cpt.2526; PMC9287492 Table 2, ACS and/or PCI column). Strength raised from Moderate to Strong for IMs in the 2022 update."
+    ],
+    "fhir_resource": {
+      "resourceType": "Bundle",
+      "id": "2d97aafc-35f8-5a16-b082-b0b8e8d7816e",
+      "type": "collection",
+      "entry": [
+        {
+          "fullUrl": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad",
+          "resource": {
+            "resourceType": "Patient",
+            "id": "fb402335-f16d-5603-b24b-4b683fd3f7ad",
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic placeholder subject created by VEDA. VEDA collects no patient identifiers. This resource carries no identifier, name, contact, address or birth date, and does not describe a real person. A production integration must replace this subject with the real patient reference.</div>"
+            }
+          }
+        },
+        {
+          "fullUrl": "urn:uuid:9c99b716-1f2b-5fdb-bc25-8325aa02dc66",
+          "resource": {
+            "resourceType": "Observation",
+            "id": "9c99b716-1f2b-5fdb-bc25-8325aa02dc66",
+            "status": "final",
+            "code": {
+              "text": "CYP2C19 diplotype call"
+            },
+            "subject": {
+              "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+            },
+            "valueString": "*1/*2",
+            "component": [
+              {
+                "code": {
+                  "text": "Genetic phenotype (genotype only)"
+                },
+                "valueString": "intermediate"
+              },
+              {
+                "code": {
+                  "text": "Ambiguous diplotype call"
+                },
+                "valueBoolean": false
+              },
+              {
+                "code": {
+                  "text": "Genetic activity score"
+                },
+                "valueString": "not reported as a single numeric value (range or undefined for this diplotype)"
+              }
+            ],
+            "note": [
+              {
+                "text": "star_allele_reference seed data: gene=CYP2C19, diplotype=*1/*2, source=CPIC 2022 Update (PMC9287492 Table 1)"
+              },
+              {
+                "text": "enzyme_interaction_reference row id: 12 (drug=esomeprazole, enzyme=CYP2C19, type=inhibitor, strength=strong) \u2014 NO PHENOTYPE SHIFT for CYP2C19 (no CPIC-established phenoconversion algorithm; audit finding D)"
+              },
+              {
+                "text": "enzyme_interaction_reference row id: 10 (drug=fluvoxamine, enzyme=CYP2C19, type=inhibitor, strength=strong) \u2014 NO PHENOTYPE SHIFT for CYP2C19 (no CPIC-established phenoconversion algorithm; audit finding D)"
+              },
+              {
+                "text": "phenoconversion result: gene=CYP2C19, genetic_phenotype=intermediate (preserved unchanged), genetic_activity_score=undefined, effective_state=resolved, effective_activity_score=undefined, effective_phenotype=intermediate, phenoconversion_applied=false"
+              },
+              {
+                "text": "cpic_guideline row id: 15 (source_class=cpic_guideline) \u2014 recommendation selected from effective_phenotype='intermediate'; source: CPIC 2022 Update (doi:10.1002/cpt.2526; PMC9287492 Table 2, ACS and/or PCI column). Strength raised from Moderate to Strong for IMs in the 2022 update."
+              }
+            ]
+          }
+        },
+        {
+          "fullUrl": "urn:uuid:572faf52-1f1c-5708-b585-18592c5f3de7",
+          "resource": {
+            "resourceType": "Observation",
+            "id": "572faf52-1f1c-5708-b585-18592c5f3de7",
+            "status": "final",
+            "code": {
+              "text": "CYP2C19 effective phenotype (medication-adjusted)"
+            },
+            "subject": {
+              "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+            },
+            "derivedFrom": [
+              {
+                "reference": "urn:uuid:9c99b716-1f2b-5fdb-bc25-8325aa02dc66"
+              }
+            ],
+            "component": [
+              {
+                "code": {
+                  "text": "Genetic phenotype (preserved separately)"
+                },
+                "valueString": "intermediate"
+              },
+              {
+                "code": {
+                  "text": "Phenoconversion state"
+                },
+                "valueString": "resolved"
+              },
+              {
+                "code": {
+                  "text": "Phenoconversion applied"
+                },
+                "valueBoolean": false
+              }
+            ],
+            "note": [
+              {
+                "text": "esomeprazole is a strong CYP2C19 inhibitor. CYP2C19 has no CPIC-established phenoconversion algorithm; no phenotype shift applied. Reviewed as an interaction warning only."
+              },
+              {
+                "text": "fluvoxamine is a strong CYP2C19 inhibitor. CYP2C19 has no CPIC-established phenoconversion algorithm; no phenotype shift applied. Reviewed as an interaction warning only."
+              }
+            ],
+            "valueString": "intermediate"
+          }
+        },
+        {
+          "fullUrl": "urn:uuid:972bc666-76d5-51cb-a1d4-fbfdec8415da",
+          "resource": {
+            "resourceType": "MedicationRequest",
+            "id": "972bc666-76d5-51cb-a1d4-fbfdec8415da",
+            "status": "draft",
+            "intent": "proposal",
+            "medicationCodeableConcept": {
+              "text": "clopidogrel"
+            },
+            "subject": {
+              "reference": "urn:uuid:fb402335-f16d-5603-b24b-4b683fd3f7ad"
+            },
+            "supportingInformation": [
+              {
+                "reference": "urn:uuid:572faf52-1f1c-5708-b585-18592c5f3de7"
+              }
+            ],
+            "reasonReference": [
+              {
+                "reference": "urn:uuid:572faf52-1f1c-5708-b585-18592c5f3de7"
+              }
+            ],
+            "note": [
+              {
+                "text": "VEDA recommendation_action: recommendation_provided."
+              },
+              {
+                "text": "Decision-support output from a research prototype. Not clinically validated; a qualified prescriber must review it."
+              },
+              {
+                "text": "Evidence classification of the selected sourced row: Strong. This is the row's own classification, not a probability and not a confidence score."
+              },
+              {
+                "text": "Effective phenotype used for this recommendation: intermediate (effective activity score: not reported as a single numeric value). Genetic phenotype, preserved separately: intermediate."
+              },
+              {
+                "text": "Evidence: cpic_guideline row_id=15 (source_class=cpic_guideline) \u2014 CPIC 2022 Update (doi:10.1002/cpt.2526; PMC9287492 Table 2, ACS and/or PCI column). Strength raised from Moderate to Strong for IMs in the 2022 update.; row content: indication=ACS/PCI, phenotype=intermediate"
+              },
+              {
+                "text": "Evidence: enzyme_interaction_reference row_id=12 (source_class=not reported by this table) \u2014 FDA-approved clopidogrel label, Sections 5.1 and 7.1 (accessdata.fda.gov); row content: strength=strong, interaction_type=inhibitor"
+              },
+              {
+                "text": "Evidence: enzyme_interaction_reference row_id=10 (source_class=not reported by this table) \u2014 FDA Drug Development and Drug Interactions Table. Audit finding D, independently confirmed: 2023 Frontiers paper (PMC10285291) and 2026 medRxiv preprint (10.64898/2026.06.23.26356327) both treat CYP2C19 phenoconversion as an active, unresolved research question with no CPIC-endorsed quantitative rule - do not copy the CYP2D6 activity-score-adjustment approach onto CYP2C19.; row content: strength=strong, interaction_type=inhibitor"
+              },
+              {
+                "text": "Sourced recommendation text (verbatim): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication."
+              },
+              {
+                "text": "Interaction disclosure: esomeprazole is a strong CYP2C19 inhibitor. CYP2C19 has no CPIC-established phenoconversion algorithm; no phenotype shift applied. Reviewed as an interaction warning only."
+              },
+              {
+                "text": "Interaction disclosure: fluvoxamine is a strong CYP2C19 inhibitor. CYP2C19 has no CPIC-established phenoconversion algorithm; no phenotype shift applied. Reviewed as an interaction warning only."
+              }
+            ],
+            "dosageInstruction": [
+              {
+                "text": "Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

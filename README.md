@@ -1,39 +1,106 @@
-# VEDA — Variant \& Enzyme Drug-response Analytics
+# VEDA — Variant & Enzyme Drug-response Analytics
 
-Precision medicine / pharmacogenomic clinical decision-support tool. See `/docs` for full specification.
+Pharmacogenomic clinical decision support: it calls a star-allele diplotype from a
+genotype, builds a live enzyme-interaction cascade from the patient's active
+medications (phenoconversion), and returns a guideline-traceable dosing
+recommendation together with the evidence that produced it.
 
-## Docs Index
+> **Research prototype. Not clinically validated. Not for clinical use.**
+> Every genotype and medication is synthetic test input. No real patient data is used.
 
-* `AGENTS.md` — standing rules for any agent (human or AI) working in this repo. **Read first.**
-* `PRD.md` — problem, solution, scope, goals
-* `TECH\_STACK.md` — approved technologies
-* `ARCHITECTURE.md` — system design and repo structure
-* `UI\_SPEC.md` — screen-by-screen UI behavior
-* `DATABASE\_SCHEMA.md` — full SQL schema + RLS policies
-* `API\_SPEC.md` — endpoint contracts
-* `ML\_SPEC.md` — why no ML model is used
-* `SECURITY.md` — security requirements and verification checklist
-* `PRIVACY.md` — privacy requirements
-* `ACCEPTANCE\_CRITERIA.md` — per-feature completion checklist, must be satisfied before any feature is marked done
+![VEDA result view: genetic phenotype normal, effective phenotype poor after bupropion, with the enzyme-drug cascade](.preview/veda-02-result-desktop.png)
 
-## Getting Started with Google Antigravity
+More screenshots are in [`.preview/`](.preview).
 
-1. Copy `AGENTS.md` to the **project root** (not just `/docs`) — Antigravity reads this file automatically before any agent begins work.
-2. Copy `backend.env.example` → `backend/.env.example` and `frontend.env.example` → `frontend/.env.example`, then create real local `.env` files from them (never commit the real ones).
-3. Open the project in Antigravity and select **Agent-assisted development** with Planning enabled, so the agent proposes a plan before acting — important given the number of non-negotiable rules in `AGENTS.md`.
-4. Suggested first prompt to give the agent:
+## What it does
 
-> "Read AGENTS.md and every file in /docs. Scaffold the repository structure exactly as described in ARCHITECTURE.md, including empty backend and frontend folders, before writing any implementation code. Do not implement any clinical logic until the scaffold is reviewed."
+1. **Diplotype caller** — genotype in, star-allele diplotype and genetic phenotype out.
+   Phase ambiguity is returned as an explicit `is_ambiguous` candidate set, never guessed.
+2. **Phenoconversion engine** — medications inhibit or induce enzymes, shifting the
+   *effective* phenotype. `genetic_phenotype` and `effective_phenotype` are separate
+   fields at every layer and are never merged.
+3. **Recommendation composer** — joins the effective phenotype with the CPIC guideline
+   row and returns the recommendation text verbatim with a `reasoning_path` naming the
+   exact reference rows used.
+4. **FHIR formatter** — emits a FHIR-shaped `MedicationRequest` / `Observation` bundle.
+5. **Interface** — React UI showing the numbered clinical chain (input → genetic result
+   → prescription context → medications → phenoconversion cascade → recommendation),
+   with the evidence trace one click away. Light and dark follow the OS.
 
-5. Suggested second prompt, once scaffold is approved:
+### Clinical coverage
 
-> "Implement the diplotype caller service described in ARCHITECTURE.md and API\_SPEC.md, using only the reference data structure in DATABASE\_SCHEMA.md. Do not add any gene-drug pairs, phenotypes, or dosing rules beyond what's explicitly defined in the reference tables. Write pytest tests covering the ACCEPTANCE\_CRITERIA.md items for the Diplotype Caller section before marking this task complete."
+| Gene | Drug | Guideline source |
+|---|---|---|
+| CYP2D6 | codeine | CPIC 2021 (NBK100662) |
+| CYP2C19 | clopidogrel | CPIC 2022 (PMC9287492) |
+| CYP2C9 / VKORC1 | warfarin | FDA label table + DPWG |
 
-6. Continue phase by phase (phenoconversion engine → recommendation composer → API layer → frontend), always pointing the agent back to the relevant `ACCEPTANCE\_CRITERIA.md` section before it's allowed to call a phase done.
+Reference data lives in [`supabase/seed-data/`](supabase/seed-data) as CSVs mirrored
+1:1 by the seed migration. Every row carries its citation; `supabase/seed-data/SOURCES.md`
+records the source checks. Disputed interactions (for example terbinafine) are stored
+as `BLOCKED-CONFLICTING` and are never scored.
 
-## What This Documentation Does NOT Include (You Still Need To Provide)
+## Quickstart
 
-* **The actual CPIC gene-drug guideline data, star-allele definitions, and enzyme-interaction strengths** for your chosen 3–4 gene-drug pairs. The schema and API expect this data, but it must be sourced and entered by your team from CPIC/ClinPGx directly — no agent should fabricate these values (AGENTS.md Rule #1). Prepare this as a seed SQL file or CSV before your build session.
-* **Your 2–3 validated demo scenarios** (specific genotype + medication list combinations with hand-verified expected outputs) — decide these in advance and hand them to the agent as test fixtures.
-* **Actual Supabase project credentials** — create the project and get real keys; only placeholders are provided here.
+Prerequisites: Python 3.11+ and Node 18+.
 
+```bash
+python -m pip install -r backend/requirements.txt
+cd frontend && npm install && cd ..
+
+python run.py            # builds the UI, serves UI + API on http://localhost:8000
+python run.py --dev      # backend :8000 + Vite dev server on http://localhost:5173
+python run.py --no-build # serve the existing frontend/dist
+```
+
+One origin, one command: the FastAPI app serves the built SPA at `/` and the API at
+`/api/v1`, so no CORS configuration is needed. The interactive API docs are at `/docs`.
+
+Environment variables are optional for local use. Copy `backend/.env.example` to
+`backend/.env` and `frontend/.env.example` to `frontend/.env` only if you need to
+override something. Real `.env` files are git-ignored and must never be committed.
+
+## Verification
+
+```bash
+cd backend && python -m pytest -q          # 698 tests
+cd .. && python verify_seed.py             # CSVs mirror the seed migration 1:1
+cd frontend && npm run typecheck && npm test && npm run lint && npm run build
+```
+
+At the last run: backend `698 passed`, frontend `391 passed` (29 files), typecheck,
+lint and build clean.
+
+## Repository layout
+
+```
+backend/            FastAPI app (routers, schemas, services) and pytest suite
+frontend/           React + Vite UI, typed API client, Vitest suite
+supabase/
+  migrations/       Version-controlled schema, RLS policies and seed migration
+  seed-data/        Cited reference CSVs (star alleles, interactions, CPIC, ancestry)
+deck/               Pitch deck built from code, with its own geometry checks
+.preview/           Screenshots of the current interface
+run.py              Unified launcher (builds the frontend, serves one origin)
+verify_seed.py      Checks that the seed migration mirrors every CSV row and value
+```
+
+Root documents: [`AGENTS.md`](AGENTS.md) (standing rules), [`PRD.md`](PRD.md),
+[`ARCHITECTURE.md`](ARCHITECTURE.md), [`API_SPEC.md`](API_SPEC.md),
+[`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md), [`TECH_STACK.md`](TECH_STACK.md),
+[`UI_SPEC.md`](UI_SPEC.md), [`DESIGN.md`](DESIGN.md), [`SECURITY.md`](SECURITY.md),
+[`PRIVACY.md`](PRIVACY.md), [`ML_SPEC.md`](ML_SPEC.md),
+[`ACCEPTANCE_CRITERIA.md`](ACCEPTANCE_CRITERIA.md).
+
+## What is deliberately not here
+
+- **No machine learning model.** Rule-based and knowledge-graph reasoning only; see
+  [`ML_SPEC.md`](ML_SPEC.md).
+- **No structural-variant-aware calling.** CYP2D6 copy-number duplications and similar
+  variants are not called, and this is disclosed in the interface.
+- **No live EHR integration.** The FHIR output is demonstrative.
+- **No pharmacokinetic decay modelling.** Each query is a static snapshot.
+- **No free-text clinical input.** Gene, diplotype, drug, indication and medications
+  come from whitelists derived from the reference tables; the server validates them.
+- **No Supabase credentials in the client.** All clinical reads go through the backend
+  so server-side validation and RLS always apply.

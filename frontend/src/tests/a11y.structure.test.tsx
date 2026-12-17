@@ -6,12 +6,12 @@
  * makes a state unaddressable, a heading order that breaks screen-reader
  * navigation, and a wide table that would clip instead of scroll.
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import App from '../App'
-import { DIPLOTYPE_NORMAL, G2_RECOMMENDATION } from './fixtures'
+import { DIPLOTYPE_NORMAL, G2_RECOMMENDATION, requestPath } from './fixtures'
+import { renderApp } from './renderApp'
 
 function stubFetch() {
   const json = (payload: unknown) =>
@@ -22,7 +22,7 @@ function stubFetch() {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input)).pathname
+      const path = requestPath(input)
       return json(path.endsWith('/recommend') ? G2_RECOMMENDATION : DIPLOTYPE_NORMAL)
     }),
   )
@@ -30,13 +30,12 @@ function stubFetch() {
 
 async function renderSettled() {
   stubFetch()
-  const utils = render(<App />)
+  await renderApp()
   const user = userEvent.setup()
   await user.selectOptions(screen.getByLabelText('Gene'), 'CYP2D6')
   await user.selectOptions(screen.getByLabelText('Diplotype'), '*1/*2')
   await user.selectOptions(screen.getByLabelText('Drug being prescribed'), 'codeine')
   await waitFor(() => expect(screen.getByTestId('card-recommendation')).toBeInTheDocument())
-  return utils
 }
 
 describe('accessibility — form controls', () => {
@@ -63,9 +62,12 @@ describe('accessibility — form controls', () => {
     }
   })
 
-  it('marks up the prototype disclosure as a note, not decoration', async () => {
+  it('keeps the prototype caution in the masthead as a real control, not decoration', async () => {
     await renderSettled()
-    expect(screen.getByRole('note', { name: /Prototype status/i })).toBeInTheDocument()
+    // The gate has been closed, so the caution is the one-line marker: a button
+    // that reopens the full notice, not text that says nothing and does nothing.
+    const marker = screen.getByRole('button', { name: /^Research prototype\./ })
+    expect(marker).toHaveAttribute('aria-haspopup', 'dialog')
   })
 })
 

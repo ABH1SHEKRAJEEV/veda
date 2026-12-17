@@ -15,6 +15,10 @@
  *   genetic phenotype node ← `genetic_phenotype` (never medication-adjusted)
  *   effective phenotype    ← `effective_phenotype` + the typed `effective_state`
  *   recommendation node    ← `recommendation_action` (the API's dosing gate)
+ *   target drug node       ← `target_drug` (the drug being asked about — never an
+ *                            active medication, so never a perpetrator)
+ *   recommendation basis  ← `evidence_sources[kind=cpic_guideline]` (the sourced
+ *                            guideline row the recommendation was gated on)
  *   whole-query states     ← the workflow state the client classified
  *
  * The engine's `interaction_warnings` prose is deliberately NOT parsed to
@@ -72,13 +76,30 @@ export const CASCADE_STATUS_MEANINGS: Record<CascadeStatus, string> = {
 }
 
 /** The reason vocabulary for an individual interaction (more precise than the visual status). */
-export type InteractionStatus = 'applied' | 'disclosed_only' | 'no_row_returned' | 'blocked'
+export type InteractionStatus =
+  | 'applied'
+  | 'disclosed_only'
+  | 'no_row_returned'
+  | 'blocked'
+  | 'not_queried'
 
 export const INTERACTION_STATUS_LABELS: Record<InteractionStatus, string> = {
   applied: 'Applied — changed the activity score',
   disclosed_only: 'Disclosed only — did not change the activity score',
   no_row_returned: 'No interaction row returned for this medication',
   blocked: 'Not scored — the reference data is disputed',
+  not_queried: 'Not evaluated — this query produced no clinical result',
+}
+
+/**
+ * The edge label for a medication the API returned no structured row for.
+ *
+ * Split out because "the API returned no row" and "the API was never asked"
+ * are different facts, and only one of them may be asserted in each case.
+ */
+export const INTERACTION_EDGE_LABELS: Record<'no_row_returned' | 'not_queried', string> = {
+  no_row_returned: 'no interaction row returned',
+  not_queried: 'not evaluated (no clinical result)',
 }
 
 export function interactionStatusToCascadeStatus(status: InteractionStatus): CascadeStatus {
@@ -91,6 +112,11 @@ export function interactionStatusToCascadeStatus(status: InteractionStatus): Cas
       return 'unknown'
     case 'blocked':
       return 'conflicting'
+    // No successful response exists, so no clinical status is known. `unknown`
+    // is the vocabulary's existing value for "nothing was reported"; the
+    // distinct meaning is carried by the text label, not by a new colour.
+    case 'not_queried':
+      return 'unknown'
   }
 }
 
@@ -104,8 +130,9 @@ export type CascadeNodeKind =
   | 'genetic_phenotype'
   | 'effective_phenotype'
   | 'recommendation'
+  | 'target_drug'
 
-export type CascadeEdgeKind = 'interaction' | 'baseline' | 'transformation' | 'consequence'
+export type CascadeEdgeKind = 'interaction' | 'baseline' | 'transformation' | 'consequence' | 'recommendation_basis'
 
 export interface CascadeNode {
   readonly id: string
@@ -125,7 +152,11 @@ export interface CascadeEdge {
   readonly to: string
   readonly status: CascadeStatus
   readonly label: string
-  /** Present for interaction edges: the interaction record this edge depicts. */
+  /**
+   * The record this edge depicts: the interaction record for an `interaction`
+   * edge, and the guideline evidence **row id** for a `recommendation_basis`
+   * edge (that is the row the relationship came from).
+   */
   readonly interactionId: string | null
 }
 
@@ -184,6 +215,7 @@ export interface CascadeGraphInput {
   readonly activeMedications: readonly string[]
   readonly recommendationAction: RecommendationAction | null
   readonly queryState: CascadeQueryState
+  readonly targetDrug: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -222,6 +254,7 @@ export const NODE_ID = {
   effective: 'effective-phenotype',
   recommendation: 'recommendation',
   medication: (drug: string) => `medication:${normalizeDrug(drug)}`,
+  targetDrug: 'target-drug',
 } as const
 
 // ---------------------------------------------------------------------------
@@ -371,9 +404,11 @@ export function buildCascadeGraph(input: CascadeGraphInput): CascadeGraphModel {
     label: gene || 'No gene selected',
     sublabel: 'Enzyme / queried pathway',
     status: enzymeStatus,
-    detail: gene
-      ? `The queried gene. Interaction rows the API returned for it are drawn as incoming edges.`
-      : 'No gene has been selected, so no interaction rows exist for this cascade.',
+    detail: !gene
+      ? 'No gene has been selected, so no interaction rows exist for this cascade.'
+      : queryState === 'pending'
+        ? 'The queried gene. No clinical result exists for this query yet, so no interaction row is claimed for it.'
+        : 'The queried gene. Interaction rows the API returned for it are drawn as incoming edges.',
   })
 
   // --- Medication nodes + interaction edges
@@ -391,11 +426,22 @@ export function buildCascadeGraph(input: CascadeGraphInput): CascadeGraphModel {
     // data itself is disputed (conflict). Without this precedence the
     // per-record `applied` flag would win and the graph would assert a
     // clinical effect that the query never computed.
+    //
+    // `pending` and `unsupported` must NOT use 'no_row_returned'. That status
+    // asserts a specific API finding — "the response carried no row for this
+    // medication" — which is unknowable in both states: in `pending` no
+    // successful response exists at all (idle form, or a validation/network
+    // error), and in `unsupported` the request was refused before any
+    // interaction was assessed. Reporting an interaction as absent when it was
+    // never evaluated is a false negative, and for this dataset it pointed the
+    // wrong way clinically: esomeprazole/omeprazole are strong CYP2C19
+    // inhibitors and carry an FDA boxed warning against concomitant use with
+    // clopidogrel, so "no interaction row" would have understated a real risk.
     const interactionOverride: InteractionStatus | null =
       queryState === 'conflict'
         ? 'blocked'
         : queryState === 'unsupported' || queryState === 'pending'
-          ? 'no_row_returned'
+          ? 'not_queried'
           : null
 
     const drugStatus: InteractionStatus =
@@ -450,7 +496,10 @@ export function buildCascadeGraph(input: CascadeGraphInput): CascadeGraphModel {
         from: NODE_ID.medication(drug),
         to: NODE_ID.enzyme,
         status: record.visualStatus,
-        label: 'no interaction row returned',
+        label:
+          drugStatus === 'not_queried'
+            ? INTERACTION_EDGE_LABELS.not_queried
+            : INTERACTION_EDGE_LABELS.no_row_returned,
         interactionId: record.id,
       })
     } else {
@@ -500,9 +549,11 @@ export function buildCascadeGraph(input: CascadeGraphInput): CascadeGraphModel {
       sublabel: 'Active medication (perpetrator)',
       status: nodeStatus,
       detail:
-        records.length === 0
-          ? 'No interaction row was returned for this medication in this query.'
-          : `${records.length} interaction row(s) returned for this medication.`,
+        records.length > 0
+          ? `${records.length} interaction row(s) returned for this medication.`
+          : queryState === 'pending'
+            ? 'This medication was not evaluated: no clinical result exists for this query, so no interaction row is claimed.'
+            : 'No interaction row was returned for this medication in this query.',
     })
   }
 
@@ -602,6 +653,52 @@ export function buildCascadeGraph(input: CascadeGraphInput): CascadeGraphModel {
     interactionId: null,
   })
 
+  // --- Target drug recommendation basis
+  //
+  // The evaluated drug is NOT an active medication: `target_drug` is the drug the
+  // question was asked about, and `enzyme_interactions.csv` deliberately holds no
+  // phenoconversion row for it (API_SPEC.md, `/phenoconvert`). Its gene
+  // relationship is the CPIC guideline row the recommendation was gated on, so it
+  // is drawn from that structured row — never from the recommendation prose.
+  if (input.targetDrug) {
+    const guidelineSrc = input.evidenceSources.find(
+      (src) => src.kind === 'cpic_guideline'
+    )
+    if (guidelineSrc) {
+      // Composed only from the row's OWN structured fields. `gene`, `drug` and
+      // `phenotype` are the keys the API sets for this row kind; a key that was
+      // not returned is omitted rather than rendered as "undefined".
+      const guidelineFields = guidelineSrc.fields ?? {}
+      const guidelineGene = readField(guidelineFields, 'gene')
+      const guidelineDrug = readField(guidelineFields, 'drug')
+      const guidelinePhenotype = readField(guidelineFields, 'phenotype')
+      const guidelineSubject = [guidelineGene, guidelineDrug].filter(Boolean).join(' / ')
+      const guidelineBasis = [
+        guidelineSubject ? `CPIC guideline row for ${guidelineSubject}` : 'CPIC guideline row',
+        guidelinePhenotype ? `phenotype band ${guidelinePhenotype}` : null,
+        guidelineSrc.row_id ? `evidence row ${guidelineSrc.row_id}` : null,
+      ].filter((piece): piece is string => piece !== null)
+
+      nodes.push({
+        id: NODE_ID.targetDrug,
+        kind: 'target_drug',
+        label: `Target drug: ${input.targetDrug}`,
+        sublabel: 'Evaluated drug — not a perpetrator',
+        status: 'normal',
+        detail: `The evaluated drug, from the API's target_drug field. Guideline basis: ${guidelineBasis.join(' — ')}.`,
+      })
+      edges.push({
+        id: `edge:recommendation_basis:${guidelineSrc.row_id ?? 'unknown'}`,
+        kind: 'recommendation_basis',
+        from: NODE_ID.targetDrug,
+        to: NODE_ID.enzyme,
+        status: 'normal',
+        label: 'CPIC guideline',
+        interactionId: guidelineSrc.row_id ?? null,
+      })
+    }
+  }
+
   return {
     nodes,
     edges,
@@ -652,6 +749,11 @@ function describeClinicalEffect(
       return `${titleCase(drug)} has a sourced interaction row for ${enzyme} but does NOT appear in contributing_edges, so the activity score was not changed by it.`
     case 'no_row_returned':
       return `The API returned no interaction row for ${drug} and ${enzyme}, so no relationship is asserted here.`
+    case 'not_queried':
+      // No claim about the API's data is made here, because no clinical result
+      // exists to claim it from. Stating "no interaction row" would be a
+      // fabricated negative finding (AGENTS.md Rule #15).
+      return `No effect is claimed either way: this query produced no clinical result, so ${drug} was never evaluated against ${enzyme}'s reference rows.`
     case 'blocked':
       return `${titleCase(drug)} was not scored: the reference data for this interaction list is disputed, so no effect is claimed.`
   }

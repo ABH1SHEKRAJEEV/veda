@@ -34,6 +34,9 @@ export interface PhenoconversionPanelProps {
   readonly activeMedications: readonly string[]
   readonly recommendationAction: RecommendationAction | null
   readonly queryState: CascadeQueryState
+  readonly targetDrug: string | null
+  /** Presentation only: forwards the in-flight flag to the cascade placeholder. */
+  readonly loading?: boolean
 }
 
 function formatGeneticScore(score: number | null): string {
@@ -57,6 +60,8 @@ export function PhenoconversionPanel({
   activeMedications,
   recommendationAction,
   queryState,
+  targetDrug,
+  loading = false,
 }: PhenoconversionPanelProps) {
   const explanation = explainPhenoconversion({
     gene,
@@ -106,7 +111,7 @@ export function PhenoconversionPanel({
         <span className="badge" data-testid="phenoconversion-change-badge">
           {explanation.adjusted ? 'Changed by medications' : 'Not changed by medications'}
         </span>
-        <span className="badge">
+        <span className="badge" data-testid="phenoconversion-state-badge">
           Phenoconversion state: {effectiveState ?? 'not available'}
         </span>
       </p>
@@ -135,6 +140,8 @@ export function PhenoconversionPanel({
         recommendationAction={recommendationAction}
         queryState={queryState}
         warnings={warnings}
+        targetDrug={targetDrug}
+        loading={loading}
       />
     </section>
   )

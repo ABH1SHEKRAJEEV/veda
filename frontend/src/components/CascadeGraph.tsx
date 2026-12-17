@@ -44,6 +44,7 @@ import {
 } from '../state/cascadeGraph'
 import { detectCycles, layoutCascade } from '../state/cascadeLayout'
 import { SHIFT_LABELS, shiftDirection } from './cascadeShift'
+import { CascadeSkeleton } from './LoadingSkeletons'
 import { InteractionDetails } from './InteractionDetails'
 
 export interface CascadeGraphProps {
@@ -60,6 +61,14 @@ export interface CascadeGraphProps {
   readonly queryState: CascadeQueryState
   /** Engine disclosure prose — rendered verbatim, never parsed (see cascadeGraph.ts). */
   readonly warnings: readonly string[]
+  readonly targetDrug: string | null
+  /**
+   * True while the query that will produce this cascade is still in flight.
+   * Presentation only: the drawing is replaced by a placeholder of the same
+   * shape, and every other part of this component (legend, text equivalent,
+   * tables) is unchanged.
+   */
+  readonly loading?: boolean
 }
 
 export function CascadeGraph({
@@ -75,6 +84,8 @@ export function CascadeGraph({
   recommendationAction,
   queryState,
   warnings,
+  targetDrug,
+  loading = false,
 }: CascadeGraphProps) {
   // Memoized on the inputs that actually change the graph. The parsed API
   // payload is a stable reference between renders, so a re-render caused by an
@@ -94,6 +105,7 @@ export function CascadeGraph({
         activeMedications,
         recommendationAction,
         queryState,
+        targetDrug,
       } satisfies CascadeGraphInput),
     [
       gene,
@@ -107,6 +119,7 @@ export function CascadeGraph({
       activeMedications,
       recommendationAction,
       queryState,
+      targetDrug,
     ],
   )
 
@@ -179,6 +192,10 @@ export function CascadeGraph({
         <p className="muted" data-testid="cascade-empty">
           No cascade data is available for this query.
         </p>
+      ) : loading ? (
+        /* Reserve the plate while the query is in flight, so the panel keeps
+           its height instead of flashing empty. Geometry only; no value. */
+        <CascadeSkeleton label="Loading the cascade figure" />
       ) : (
         <figure className="cascade__figure">
           <div className="cascade__scroll" data-testid="cascade-scroll">
@@ -187,12 +204,13 @@ export function CascadeGraph({
               viewBox={`0 0 ${layout.width} ${layout.height}`}
               width={layout.width}
               height={layout.height}
+              preserveAspectRatio="xMinYMin meet"
               role="group"
               aria-label={svgLabel}
               data-testid="cascade-svg"
             >
               {layout.columns.map((column) => (
-                <text key={column.key} x={column.x} y={18} className="cascade__col">
+                <text key={column.key} x={column.x} y={column.y} className="cascade__col">
                   {column.label}
                 </text>
               ))}
@@ -238,14 +256,14 @@ export function CascadeGraph({
                       rx={6}
                       className={className}
                     />
-                    <text x={node.x + node.width - 6} y={node.y + 13} className="cascade__status" textAnchor="end">
+                    <text x={node.x + node.width - 8} y={node.y + 13} className="cascade__status" textAnchor="end">
                       {node.statusLabel}
                     </text>
-                    <text x={node.x + 8} y={node.y + 28} className="cascade__label">
+                    <text x={node.x + 8} y={node.y + 25} className="cascade__label">
                       {node.displayLabel}
                     </text>
-                    <text x={node.x + 8} y={node.y + 41} className="cascade__sublabel">
-                      {node.sublabel}
+                    <text x={node.x + 8} y={node.y + 40} className="cascade__sublabel">
+                      {node.displaySublabel}
                     </text>
                   </>
                 )
@@ -300,9 +318,12 @@ export function CascadeGraph({
       ) : null}
 
       {/* ---------------------------------------------------------------- */}
-      {/* Accessible equivalent — always rendered, for every viewport width */}
+      {/* Accessible equivalent — always in the DOM, collapsed by default so   */}
+      {/* the tables do not push the recommendation off the page.             */}
       {/* ---------------------------------------------------------------- */}
-      <div className="cascade__text" data-testid="cascade-text">
+      <details className="cascade__equivalent">
+        <summary>Text equivalent: nodes, relationships and interaction rows</summary>
+        <div className="cascade__text" data-testid="cascade-text">
         <p>
           <strong>{SHIFT_LABELS[direction]}.</strong>{' '}
           {geneticPhenotype ? `Genetic phenotype: ${geneticPhenotype}. ` : ''}
@@ -310,6 +331,33 @@ export function CascadeGraph({
             ? `Effective phenotype: ${effectivePhenotype}.`
             : 'Effective phenotype: not resolved.'}
         </p>
+
+        <h4>Nodes</h4>
+        <div className="table-scroll">
+          <table data-testid="cascade-nodes">
+            <caption>
+              Every node drawn above, with the API field it came from and its status.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Element</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Status</th>
+                <th scope="col">Provenance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {layout.nodes.map((node) => (
+                <tr key={node.id}>
+                  <td>{node.fullLabel}</td>
+                  <td>{node.kind}</td>
+                  <td>{node.statusLabel}</td>
+                  <td>{node.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <h4>Relationships</h4>
         <div className="table-scroll">
@@ -333,7 +381,14 @@ export function CascadeGraph({
                     {labelForNodeId(layout.nodes, edge.from)} → {labelForNodeId(layout.nodes, edge.to)}
                   </td>
                   <td>{CASCADE_STATUS_LABELS[edge.status]}</td>
-                  <td>{edge.label}</td>
+                  <td>
+                    {edge.label}
+                    {/* A recommendation-basis edge cites a guideline row (not an
+                        interaction record), so that row id is shown here. */}
+                    {edge.kind === 'recommendation_basis' && edge.interactionId
+                      ? ` — evidence row ${edge.interactionId}`
+                      : ''}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -375,7 +430,8 @@ export function CascadeGraph({
             </ul>
           </>
         ) : null}
-      </div>
+        </div>
+      </details>
     </div>
   )
 }

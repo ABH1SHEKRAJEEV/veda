@@ -1,0 +1,5 @@
+# VEDA is a private research prototype carrying synthetic clinical data.
+# It is not a public website: no search engine has any reason to index it,
+# and a clinical-looking tool ranking in search results invites misuse.
+User-agent: *
+Disallow: /

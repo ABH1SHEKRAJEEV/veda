@@ -7,9 +7,26 @@ import { PhenoconversionPanel } from '../components/PhenoconversionPanel'
 
 const BUPROPION_EDGE = { drug: 'bupropion', interaction_type: 'inhibitor', strength: 'strong' }
 
+/** The sourced guideline row the API returns for the evaluated drug. */
+const GUIDELINE_ROW = {
+  kind: 'cpic_guideline',
+  row_id: '4',
+  source_class: 'cpic_guideline',
+  citation: 'CPIC 2021 Update - Codeine Therapy and CYP2D6 Genotype',
+  fields: { gene: 'CYP2D6', drug: 'codeine', phenotype: 'poor' },
+}
+
+/**
+ * `targetDrug` is pulled out of the spread because the prop is a required
+ * `string | null`: spreading a `Partial` would widen it to `| undefined`, which
+ * the prop type deliberately does not accept. Omitting it means "no target
+ * drug", so the default is an explicit `null`.
+ */
 function renderPanel(overrides: Partial<ComponentProps<typeof PhenoconversionPanel>> = {}) {
+  const { targetDrug = null, ...rest } = overrides
   return render(
     <PhenoconversionPanel
+      targetDrug={targetDrug}
       gene="CYP2D6"
       geneticPhenotype="normal"
       effectivePhenotype="poor"
@@ -22,7 +39,7 @@ function renderPanel(overrides: Partial<ComponentProps<typeof PhenoconversionPan
       activeMedications={['bupropion']}
       recommendationAction="recommendation_provided"
       queryState="resolved"
-      {...overrides}
+      {...rest}
     />,
   )
 }
@@ -117,7 +134,11 @@ describe('PhenoconversionPanel — explains every outcome in text', () => {
     expect(screen.getByTestId('phenoconversion-change-badge')).toHaveTextContent(
       'Not changed by medications',
     )
-    expect(screen.getByText(/Phenoconversion state: insufficient_data/)).toBeInTheDocument()
+    // Queried by test id: the cascade's node-provenance table carries the same
+    // sentence for the effective-phenotype node, so a text query is ambiguous.
+    expect(screen.getByTestId('phenoconversion-state-badge')).toHaveTextContent(
+      'Phenoconversion state: insufficient_data',
+    )
   })
 
   it('shows "not resolved" rather than the genetic value when no effective phenotype exists', () => {
@@ -134,6 +155,22 @@ describe('PhenoconversionPanel — explains every outcome in text', () => {
     expect(screen.getByTestId('phenoconversion-headline')).toHaveTextContent(
       'No effective phenotype is available',
     )
+  })
+})
+
+describe('PhenoconversionPanel — forwards the evaluated drug to the cascade', () => {
+  it('draws the target-drug lane without making the target drug a medication', () => {
+    renderPanel({ targetDrug: 'codeine', evidenceSources: [GUIDELINE_ROW] })
+
+    expect(screen.getByTestId('cascade-node-target-drug')).toBeInTheDocument()
+    expect(screen.getByTestId('cascade-relationships')).toHaveTextContent('CPIC guideline')
+    expect(screen.queryByTestId('cascade-node-medication:codeine')).not.toBeInTheDocument()
+  })
+
+  it('draws no target-drug lane when no evaluated drug is on screen yet', () => {
+    renderPanel({ targetDrug: null, evidenceSources: [GUIDELINE_ROW] })
+
+    expect(screen.queryByTestId('cascade-node-target-drug')).not.toBeInTheDocument()
   })
 })
 

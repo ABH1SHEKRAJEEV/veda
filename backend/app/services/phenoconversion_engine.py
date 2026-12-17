@@ -230,7 +230,11 @@ class PhenoconversionResult:
     #: Empty exactly when `effective_state == 'resolved'`.
     unresolved_reasons: List[str] = field(default_factory=list)
     contributing_edges: List[ContributingEdge] = field(default_factory=list)
-    # Weak inhibitors are disclosed but never counted as applied phenoconversion.
+    # Sourced rows that were FOUND and disclosed but never counted as applied
+    # phenoconversion: CYP2D6 weak inhibitors (audit finding E) and the
+    # CYP2C19/CYP2C9 NO-PHENOTYPE-SHIFT rows (audit finding D). Recording the
+    # latter here is what puts them into the composer's `evidence_sources`; see
+    # the note on that branch in `apply_phenoconversion`.
     disclosure_only_edges: List[ContributingEdge] = field(default_factory=list)
     # CYP2C19/CYP2C9-style interactions: surfaced as warnings, never scored.
     interaction_warnings: List[str] = field(default_factory=list)
@@ -625,6 +629,40 @@ def apply_phenoconversion(
         if gene_upper != "CYP2D6":
             # Audit finding D: no CPIC-established phenoconversion algorithm
             # for CYP2C19/CYP2C9 — surface as warning only, never score.
+            #
+            # The row is still RECORDED as a disclosure-only edge. It is a
+            # sourced row that was found, disclosed, and deliberately NOT
+            # scored — the same category as a CYP2D6 weak inhibitor, which is
+            # already recorded this way. Omitting it here lost the structured
+            # provenance and caused two reader-visible defects:
+            #
+            #   1. `evidence_sources` is built from contributing_edges +
+            #      disclosure_only_edges, and it is the ONLY field a consumer is
+            #      allowed to read (the UI must never attribute a clinical
+            #      relationship by substring-matching the warning prose). With
+            #      no row present, a consumer could not distinguish "a sourced
+            #      row was found and disclosed" from "no row exists" — the UI
+            #      reported esomeprazole/omeprazole (a strong CYP2C19 inhibitor
+            #      and an FDA boxed-warning pair with clopidogrel) as "the API
+            #      returned no interaction row".
+            #   2. The closing no-op line below then asserted "no active
+            #      medication has a sourced enzyme_interaction_reference row for
+            #      {gene}", directly contradicting the per-drug entries above it
+            #      in the very same trace.
+            #
+            # Recording the edge changes no clinical output: `effective_state`
+            # stays 'resolved', `applied` stays False and the effective
+            # phenotype is untouched. It only makes the provenance complete and
+            # internally consistent.
+            disclosure_only.append(
+                ContributingEdge(
+                    drug=row.drug_name,
+                    interaction_type=row.interaction_type,
+                    strength=row.strength,
+                    source_citation=row.source_citation,
+                    row_id=row.row_id,
+                )
+            )
             warnings.append(
                 f"{row.drug_name} is a {row.strength} {row.enzyme} inhibitor. "
                 f"{gene_upper} has no CPIC-established phenoconversion "

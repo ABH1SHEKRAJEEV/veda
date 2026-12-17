@@ -46,6 +46,33 @@ The system must maintain two distinct, separately-exposed fields at every stage 
 
 These are never merged into a single field in storage or in API responses.
 
+## Serving Topology (frontend + backend)
+
+`TECH\_STACK.md` deploys the two halves separately (Vercel/Netlify for the frontend,
+Render/Railway for the backend). The same code also runs as **one origin** locally,
+which is how the app is developed and demonstrated:
+
+```
+Unified (local / demo)                    Dev (editing the UI)
+  http://localhost:8000                     http://localhost:5173
+  ├── /            -> built SPA             ├── /            -> Vite dev server
+  └── /api/v1      -> FastAPI               └── /api  --proxy-->  http://localhost:8000
+```
+
+* **Unified** — `python run.py` builds the frontend and lets FastAPI serve it at `/`
+  (`backend/app/main.py`, `UnifiedFrontendMount`). One process, one URL. The mount
+  never matches an `/api` path, so the API contract (documented endpoints, 404/405
+  semantics) is identical with or without a build on disk.
+* **Dev** — `python run.py --dev` runs the Vite dev server, which proxies `/api` to
+  the backend (`frontend/vite.config.ts`).
+
+Both modes are **same-origin from the browser's point of view**, which is deliberate:
+CORS is disabled unless `ALLOWED_ORIGIN` names a real frontend origin
+(`SECURITY.md`), so a cross-origin call would simply be blocked. The frontend's API
+base therefore defaults to the relative path `/api/v1` (`frontend/src/config/env.ts`);
+set `VITE_API_BASE_URL` (plus the backend's `ALLOWED_ORIGIN`) only for the split
+deployment, where the API genuinely is on another origin.
+
 ## Repository Structure (Recommended)
 
 ```

@@ -26,7 +26,12 @@ export interface LayoutNode {
   readonly displayLabel: string
   readonly fullLabel: string
   readonly sublabel: string
+  /** Shortened plain-language line drawn inside the node (the full text stays in
+   * `sublabel`, the node <title> and the table). */
+  readonly displaySublabel: string
   readonly statusLabel: string
+  /** The model's provenance sentence — which API field this node came from. */
+  readonly detail: string
   readonly fullText: string
 }
 
@@ -51,6 +56,8 @@ export interface LayoutColumn {
   readonly key: string
   readonly label: string
   readonly x: number
+  /** Where the stage label is drawn. A lane that is not a full column (the target-drug lane) anchors its own label. */
+  readonly y: number
   readonly width: number
 }
 
@@ -64,42 +71,103 @@ export interface GraphLayout {
 
 const PAD = 12
 const HEADER_H = 30
-const ROW_H = 62
-const NODE_H = 48
-const BASELINE_EXTRA = 104
+const ROW_H = 64
+const NODE_H = 50
+const BASELINE_EXTRA = 100
 
+// Three columns, 100px gutters. Total width is 744, which fits the desktop
+// result pane at 1:1 with no scaling and no horizontal clipping, so the drawing's
+// type stays at its real size. The recommendation consequence sits in the third
+// column under the effective phenotype (connected by a vertical edge) rather
+// than in a fourth column that used to run off the right edge of the pane.
 const COL_MED = { x: PAD, width: 180 }
-const COL_ENZYME = { x: 262, width: 140 }
-const COL_EFFECTIVE = { x: 472, width: 200 }
-const COL_RECOMMENDATION = { x: 742, width: 210 }
+const COL_ENZYME = { x: 292, width: 150 }
+const COL_EFFECTIVE = { x: 542, width: 190 }
 
-const WIDTH = COL_RECOMMENDATION.x + COL_RECOMMENDATION.width + PAD
+const WIDTH = COL_EFFECTIVE.x + COL_EFFECTIVE.width + PAD
 
 const STAGE_LABELS = {
   medication: 'Active medications (perpetrators)',
+  target_drug: 'Target drug (evaluated)',
   enzyme: 'Enzyme / gene',
   effective_phenotype: 'Effective phenotype',
   recommendation: 'Recommendation consequence',
 } as const
 
+/**
+ * Truncation width per node kind.
+ *
+ * Exhaustive by type: a new `CascadeNodeKind` without an entry here fails the
+ * typecheck instead of silently truncating the label to the empty string.
+ */
 const LABEL_MAX: Record<CascadeNode['kind'], number> = {
-  medication: 24,
+  medication: 22,
   enzyme: 18,
-  effective_phenotype: 26,
-  recommendation: 27,
+  effective_phenotype: 24,
+  recommendation: 25,
   genetic_phenotype: 18,
+  target_drug: 22,
 }
+
+/** Short in-node sublabels that fit the node widths at the drawing's type size. */
+const DISPLAY_SUBLABEL: Record<CascadeNode['kind'], string> = {
+  medication: 'Active medication (perpetrator)',
+  target_drug: 'Evaluated drug',
+  enzyme: 'Enzyme / pathway',
+  genetic_phenotype: 'Genetic baseline',
+  effective_phenotype: 'Medication-adjusted',
+  recommendation: 'Recommendation consequence',
+}
+
+/**
+ * Shorten a machine edge label for the drawing itself.
+ *
+ * The model keeps the exact API value (the tables and the accessible text quote
+ * it verbatim); the picture only needs a short cue that fits the gutter. The
+ * mapping is presentation-only and never invents a relationship: every branch
+ * restates the label it was given.
+ */
+function displayEdgeLabel(kind: CascadeEdge['kind'], label: string): string {
+  switch (kind) {
+    case 'baseline':
+      return 'baseline'
+    case 'transformation': {
+      const match = /^effective_state: (.+)$/.exec(label)
+      const value = match ? match[1] : null
+      return value ? `state: ${value}` : 'state: none'
+    }
+    case 'consequence':
+      return 'consequence'
+    case 'recommendation_basis':
+      return 'CPIC guideline'
+    case 'interaction':
+      if (label === 'no interaction row returned') return 'no row returned'
+      if (label === 'not evaluated (no clinical result)') return 'not evaluated'
+      return label
+  }
+}
+
+const STAGE_LABEL_Y = 18
 
 export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<CascadeStatus, string>): GraphLayout {
   const medications = model.nodes.filter((node) => node.kind === 'medication')
+  const targetDrugs = model.nodes.filter((node) => node.kind === 'target_drug')
   const enzyme = model.nodes.find((node) => node.kind === 'enzyme')
   const genetic = model.nodes.find((node) => node.kind === 'genetic_phenotype')
   const effective = model.nodes.find((node) => node.kind === 'effective_phenotype')
   const recommendation = model.nodes.find((node) => node.kind === 'recommendation')
 
   const rows = Math.max(1, medications.length)
-  const height = HEADER_H + rows * ROW_H + BASELINE_EXTRA
-  const axisCenterY = HEADER_H + (rows * ROW_H) / 2
+  const medicationBandHeight = rows * ROW_H
+  // The evaluated (target) drug gets its OWN band below the perpetrator rows,
+  // with its own stage label. It is the drug being asked about, not a
+  // phenoconverting medication (API_SPEC.md: `target_drug` is not a
+  // perpetrator), so drawing it as one more row of the medication list would
+  // misstate the relationship it represents (AGENTS.md Rule #4).
+  const targetDrugBandTop = HEADER_H + medicationBandHeight
+  const targetDrugBandHeight = targetDrugs.length > 0 ? targetDrugs.length * ROW_H : 0
+  const height = HEADER_H + medicationBandHeight + targetDrugBandHeight + BASELINE_EXTRA
+  const axisCenterY = HEADER_H + medicationBandHeight / 2
 
   const placed = new Map<string, LayoutNode>()
 
@@ -120,7 +188,9 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
       displayLabel: truncateLabel(node.label, LABEL_MAX[node.kind]),
       fullLabel: node.label,
       sublabel: node.sublabel,
+      displaySublabel: DISPLAY_SUBLABEL[node.kind],
       statusLabel: statusLabels[node.status],
+      detail: node.detail,
       fullText: `${node.label} — ${node.sublabel} — status: ${statusLabels[node.status]}`,
     }
     placed.set(node.id, layoutNode)
@@ -132,12 +202,19 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
     place(node, COL_MED.x, y, COL_MED.width)
   })
 
+  targetDrugs.forEach((node, index) => {
+    const y = targetDrugBandTop + index * ROW_H + (ROW_H - NODE_H) / 2
+    place(node, COL_MED.x, y, COL_MED.width)
+  })
+
   if (enzyme) place(enzyme, COL_ENZYME.x, axisCenterY - NODE_H / 2, COL_ENZYME.width)
   if (effective) {
     place(effective, COL_EFFECTIVE.x, axisCenterY - NODE_H / 2, COL_EFFECTIVE.width)
   }
+  // The recommendation consequence is the next step down the same pathway, so
+  // it sits directly beneath the effective phenotype in the third column.
   if (recommendation) {
-    place(recommendation, COL_RECOMMENDATION.x, axisCenterY - NODE_H / 2, COL_RECOMMENDATION.width)
+    place(recommendation, COL_EFFECTIVE.x, axisCenterY + ROW_H, COL_EFFECTIVE.width)
   }
   if (genetic) {
     place(genetic, COL_ENZYME.x, height - NODE_H - 16, COL_ENZYME.width)
@@ -152,7 +229,11 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
     // rendered with NaN coordinates.
     if (!from || !to) continue
 
-    if (edge.kind === 'interaction') {
+    // Both drug → gene relationship kinds run from the left column into the
+    // enzyme column, so they share geometry: the line ends on the enzyme node's
+    // own box (its vertical centre), never in the blank space beside it. The two
+    // KINDS stay distinguished by their lane, label and table row.
+    if (edge.kind === 'interaction' || edge.kind === 'recommendation_basis') {
       const x1 = from.x + from.width
       const y1 = from.y + from.height / 2
       const x2 = to.x
@@ -167,10 +248,10 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
         y1,
         x2,
         y2,
-        labelX: x1 + 6,
-        labelY: (y1 + y2) / 2,
-        label: edge.label,
-        textAnchor: 'start',
+        labelX: (x1 + x2) / 2,
+        labelY: (y1 + y2) / 2 - 4,
+        label: displayEdgeLabel(edge.kind, edge.label),
+        textAnchor: 'middle',
         interactionId: edge.interactionId,
       })
       continue
@@ -190,14 +271,38 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
         y2: to.y + to.height,
         labelX: cx + 8,
         labelY: (from.y + to.y + to.height) / 2,
-        label: edge.label,
+        label: displayEdgeLabel(edge.kind, edge.label),
         textAnchor: 'start',
         interactionId: null,
       })
       continue
     }
 
-    // transformation / consequence: left-to-right along the axis
+    if (edge.kind === 'consequence') {
+      // Vertical step from the effective phenotype down to the recommendation
+      // consequence in the same column.
+      const cx = from.x + from.width / 2
+      edges.push({
+        id: edge.id,
+        kind: edge.kind,
+        from: edge.from,
+        to: edge.to,
+        status: edge.status,
+        x1: cx,
+        y1: from.y + from.height,
+        x2: cx,
+        y2: to.y,
+        labelX: cx + 10,
+        labelY: (from.y + from.height + to.y) / 2 + 4,
+        label: displayEdgeLabel(edge.kind, edge.label),
+        textAnchor: 'start',
+        interactionId: edge.interactionId,
+      })
+      continue
+    }
+
+    // transformation: left-to-right along the axis, both endpoints sitting on
+    // the same row.
     const x1 = from.x + from.width
     const x2 = to.x
     const y = from.y + from.height / 2
@@ -213,31 +318,52 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
       y2: y,
       labelX: (x1 + x2) / 2,
       labelY: y - 8,
-      label: edge.label,
+      label: displayEdgeLabel(edge.kind, edge.label),
       textAnchor: 'middle',
-      interactionId: null,
+      // Passed through rather than dropped: for a recommendation_basis edge this
+      // is the guideline evidence row the model cited, and losing it here would
+      // silently discard the traceability the model established.
+      interactionId: edge.interactionId,
     })
   }
+
+  const columns: LayoutColumn[] = [
+    {
+      key: 'medication',
+      label: STAGE_LABELS.medication,
+      x: COL_MED.x,
+      y: STAGE_LABEL_Y,
+      width: COL_MED.width,
+    },
+  ]
+
+  if (targetDrugs.length > 0) {
+    columns.push({
+      key: 'target_drug',
+      label: STAGE_LABELS.target_drug,
+      // Anchored to the top of its own band, so the lane cannot be read as part
+      // of the perpetrator list above it.
+      x: COL_MED.x,
+      y: targetDrugBandTop - 10,
+      width: COL_MED.width,
+    })
+  }
+
+  columns.push(
+    { key: 'enzyme', label: STAGE_LABELS.enzyme, x: COL_ENZYME.x, y: STAGE_LABEL_Y, width: COL_ENZYME.width },
+    {
+      key: 'effective_phenotype',
+      label: STAGE_LABELS.effective_phenotype,
+      x: COL_EFFECTIVE.x,
+      y: STAGE_LABEL_Y,
+      width: COL_EFFECTIVE.width,
+    },
+  )
 
   return {
     width: WIDTH,
     height,
-    columns: [
-      { key: 'medication', label: STAGE_LABELS.medication, x: COL_MED.x, width: COL_MED.width },
-      { key: 'enzyme', label: STAGE_LABELS.enzyme, x: COL_ENZYME.x, width: COL_ENZYME.width },
-      {
-        key: 'effective_phenotype',
-        label: STAGE_LABELS.effective_phenotype,
-        x: COL_EFFECTIVE.x,
-        width: COL_EFFECTIVE.width,
-      },
-      {
-        key: 'recommendation',
-        label: STAGE_LABELS.recommendation,
-        x: COL_RECOMMENDATION.x,
-        width: COL_RECOMMENDATION.width,
-      },
-    ],
+    columns,
     nodes: [...placed.values()],
     edges,
   }

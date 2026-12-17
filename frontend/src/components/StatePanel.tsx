@@ -9,6 +9,7 @@
 import type { MissingInput, WorkflowState } from '../state/workflowState'
 import { isRetryable } from '../api/errors'
 import type { ApiFailure } from '../api/errors'
+import { SkeletonPanel } from './LoadingSkeletons'
 import { StepHeading } from './StepHeading'
 
 const MISSING_LABELS: Record<MissingInput, string> = {
@@ -135,6 +136,14 @@ export function StatePanel({ state, onRetry }: StatePanelProps) {
         <p role="status" data-testid="loading-state">
           Recomputing the cascade and the recommendation from the API.
         </p>
+        {/* The skeleton reserves the slot the answer will occupy. It carries no
+            clinical content — that stays true to the withdrawal rule above: the
+            previous result is gone, and nothing is shown in its place. */}
+        <SkeletonPanel
+          variant="panel"
+          label="Loading the recommendation and its evidence"
+          rows={[1, 0.85, 0.85, 1, 0.7]}
+        />
         {state.previous ? (
           <p className="muted" data-testid="loading-previous">
             The previous result has been <strong>withdrawn</strong> for the duration of this

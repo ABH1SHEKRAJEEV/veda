@@ -124,9 +124,37 @@ describe('VedaApiClient — failure classification matches the API_SPEC taxonomy
     const result = await clientWith(fetchImpl).post('/recommend', {}, echoSchema)
     if (result.ok) throw new Error('expected failure')
     expect(result.kind).toBe('internal')
-    expect(result.message).toBe(SAFE_MESSAGES.http)
+    // The text must agree with the classification. A 5xx reached *something*
+    // that failed, so SAFE_MESSAGES.http ("the request could not be
+    // completed") misdescribed it and was the message this case used to carry.
+    expect(result.message).toBe(SAFE_MESSAGES.internal)
+    expect(result.message).toMatch(/no clinical result/i)
     expect(result.message).not.toContain('nginx')
     expect(result.message).not.toContain('<html>')
+  })
+
+  it('describes a bodyless 5xx as an API failure, not a bad request', async () => {
+    // The shape a dev proxy produces when the backend is unreachable: Vite
+    // answers 500 with an empty body, so there is no server message to show.
+    // It must not be presented as though the caller's request was invalid, and
+    // it must never imply a clinical result.
+    const fetchImpl: FetchLike = async () => new Response('', { status: 500 })
+    const result = await clientWith(fetchImpl).post('/recommend', {}, echoSchema)
+    if (result.ok) throw new Error('expected failure')
+    expect(result.kind).toBe('internal')
+    expect(result.message).toBe(SAFE_MESSAGES.internal)
+    expect(result.message).not.toBe(SAFE_MESSAGES.validation)
+  })
+
+  it('still surfaces a server-provided message on a 5xx', async () => {
+    // The fix above must not swallow real server detail: when the API does
+    // describe the failure, that text is what the clinician sees.
+    const fetchImpl: FetchLike = async () =>
+      jsonResponse(500, { error: 'internal', message: 'Upstream reference table unavailable.' })
+    const result = await clientWith(fetchImpl).post('/recommend', {}, echoSchema)
+    if (result.ok) throw new Error('expected failure')
+    expect(result.kind).toBe('internal')
+    expect(result.message).toBe('Upstream reference table unavailable.')
   })
 })
 
