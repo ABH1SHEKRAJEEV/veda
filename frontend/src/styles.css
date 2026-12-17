@@ -638,7 +638,7 @@ select:disabled {
   }
 }
 
-/* The two columns are the separation the project requires (AGENTS.md Rule #4), so the
+/* The two columns are the separation the project requires (engineering rule 4), so the
  * hairline between them is structure, not decoration. */
 .compare__col {
   border: 1px solid var(--rule);
@@ -1301,13 +1301,9 @@ details.why > summary {
 }
 
 /* The workspace exists to give the figure room, and the figure is drawn to a
- * fixed intrinsic size (`cascadeLayout.ts` geometry), so a wider box alone would
- * leave it sitting at the same small scale inside empty space. Scaling it to the
- * pane is the actual fix: one `viewBox`, no geometry change, no semantic change.
- * It is also the one place the figure's internal 9-12px SVG type can honestly be
- * lifted, since scaling is proportional rather than a half-done retune of the
- * type metrics (see the open item in ACCEPTANCE_CRITERIA.md). Normal mode keeps
- * the plate at its intrinsic size and scrolls, exactly as before. */
+ * fixed intrinsic size (`cascadeLayout.ts` geometry), so the expanded view
+ * scales it to the pane width. Normal mode keeps the plate at its intrinsic
+ * size and scrolls. */
 .column--result--expanded .cascade {
   width: 100%;
   height: auto;

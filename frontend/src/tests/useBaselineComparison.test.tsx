@@ -1,5 +1,5 @@
 /**
- * useBaselineComparison tests (Prompt 10 §5/§6/§9).
+ * useBaselineComparison tests.
  *
  * The hook must (a) never call anything the main workflow would not, (b) reuse
  * the same classifier so a baseline failure is a clinical state rather than a

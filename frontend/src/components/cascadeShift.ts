@@ -6,7 +6,7 @@
  *
  * This is a mechanical comparison of the two sourced phenotype values the API
  * returned (genetic vs effective). It is NOT a risk score, and no clinical rule
- * is invented here (AGENTS.md Rule #1).
+ * is invented here (engineering rule 1).
  */
 import type { EffectiveState } from '../types/api'
 

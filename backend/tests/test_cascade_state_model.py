@@ -1,10 +1,10 @@
 """
-Polypharmacy cascade engine + clinical state model tests (Prompt 4).
+Polypharmacy cascade engine + clinical state model tests.
 
 Purpose: audit and pin the REGIMEN-LEVEL behaviour of the deterministic clinical
 core, and make the clinical-state model explicit.
 
-SCOPE OF THE ENGINE (established by audit, not assumed — §2/§3 of Prompt 4)
+SCOPE OF THE ENGINE (established by audit, not assumed)
 ----------------------------------------------------------------------------
 The reference table is an adjacency map `(drug, enzyme) -> row`. Read as a
 directed graph: nodes are enzyme/gene symbols, edges are `drug -> enzyme`

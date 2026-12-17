@@ -2,8 +2,7 @@
  * Test fixtures and helpers.
  *
  * These are TEST DOUBLES that imitate documented API responses — they are never
- * imported by application code, and no component falls back to them (Prompt 8
- * §6 forbids demo data in the live path). The canonical clinical values used
+ * imported by application code, and no component falls back to them. The canonical clinical values used
  * here are the ones in backend/tests/GOLDEN_CASES.md so a contract change is
  * visible as a fixture mismatch.
  */
@@ -273,7 +272,7 @@ export const CONFLICTING_SOURCE_BODY = {
 }
 
 // ---------------------------------------------------------------------------
-// FHIR bundles (Prompt 12)
+// FHIR bundles
 // ---------------------------------------------------------------------------
 
 /**

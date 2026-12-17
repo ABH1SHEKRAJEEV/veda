@@ -2,7 +2,7 @@
  * Renders every workflow state that is NOT a recommendation card:
  * initial, empty, loading, and the explicit non-answer states.
  *
- * Design rule (Prompt 8 §5/§8): none of these is a "success". Each one names
+ * Design rule: none of these is a "success". Each one names
  * the clinical reason no answer is shown, and errors are never hidden behind a
  * blank panel or a generic "something went wrong".
  */

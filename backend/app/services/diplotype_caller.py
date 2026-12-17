@@ -10,7 +10,7 @@ The service is loaded in one of two modes:
      run without a live Supabase connection, against the exact same source data
      that the migration inserts.
 
-Behavioural contract (from ARCHITECTURE.md + AGENTS.md):
+Behavioural contract (from ARCHITECTURE.md + docs/ENGINEERING_RULES.md):
   - Never guesses on phase ambiguity → returns is_ambiguous=True + structured
     ambiguity object (ambiguity_type, candidate_diplotypes,
     candidate_phenotypes, recommendation_action) — never prose (addendum §1).
@@ -20,7 +20,7 @@ Behavioural contract (from ARCHITECTURE.md + AGENTS.md):
     the seed row; band lookup lives in phenoconversion_engine.score_to_band().
   - Always returns a non-empty reasoning_path citing the specific seed row.
   - Never returns a fabricated phenotype for an unsupported gene/diplotype.
-  - Maintains genetic_phenotype as a distinct field (AGENTS.md Rule #4).
+  - Maintains genetic_phenotype as a distinct field (engineering rule 4).
 """
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def _parse_activity_score(raw: str) -> Tuple[Optional[float], bool]:
     try:
         return float(raw), False
     except ValueError:
-        # Unparseable → treat as absent rather than guessing (AGENTS.md Rule #15)
+        # Unparseable → treat as absent rather than guessing (engineering rule 15)
         return None, False
 
 
@@ -318,7 +318,7 @@ def _normalise_diplotype(raw: str) -> List[str]:
 def known_genes() -> List[str]:
     """Whitelist of gene symbols present in the star-allele reference table.
 
-    Used for server-side input validation (AGENTS.md Rule #8): gene names are
+    Used for server-side input validation (engineering rule 8): gene names are
     validated against the reference tables, not accepted as arbitrary strings.
     """
     return sorted({g for g, _ in _get_reference().keys()})

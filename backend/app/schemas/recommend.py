@@ -2,7 +2,7 @@
 Pydantic schemas for the /recommend endpoint.
 
 All request and response fields are defined here. The schemas enforce strict
-input validation before any business logic runs (AGENTS.md Rule #8): gene and
+input validation before any business logic runs (engineering rule 8): gene and
 drug names are validated against whitelists derived from the reference tables,
 not accepted as arbitrary strings.
 """
@@ -63,7 +63,7 @@ class RecommendRequest(BaseModel):
     """
     Request body for POST /api/v1/recommend (API_SPEC.md).
 
-    `extra="forbid"` (AGENTS.md Rule #8, SECURITY.md "strict validation"): an
+    `extra="forbid"` (engineering rule 8, SECURITY.md "strict validation"): an
     unrecognised field is rejected rather than silently ignored. This endpoint
     is where silent dropping is most dangerous — a caller who writes
     `active_medication` instead of `active_medications` would otherwise get a
@@ -119,7 +119,7 @@ class RecommendationResponse(BaseModel):
     Successful recommendation (HTTP 200).
 
     genetic_phenotype and effective_phenotype are separate, separately-labeled
-    fields at every layer (AGENTS.md Rule #4). The recommendation is composed
+    fields at every layer (engineering rule 4). The recommendation is composed
     from effective_phenotype, never genetic_phenotype (G2).
     """
 
@@ -134,8 +134,7 @@ class RecommendationResponse(BaseModel):
     # Typed clinical state from the phenoconversion engine (EFFECTIVE_STATES).
     # On a 200 response this is always 'resolved': any non-resolved state
     # hard-blocks as 422 insufficient_data, because a dosing recommendation
-    # must never be composed from an unresolved interaction (Prompt 4 safety
-    # boundary). Exposed here so the contract is explicit rather than implied.
+    # must never be composed from an unresolved interaction. Exposed here so the contract is explicit rather than implied.
     effective_state: str = "resolved"
     contributing_edges: List[dict]
     # Structured interaction disclosures from the phenoconversion engine
@@ -176,7 +175,7 @@ class RecommendationResponse(BaseModel):
     # A Bundle rather than a bare MedicationRequest because a single resource
     # cannot carry both phenotypes, the sourced provenance and the uncertainty
     # text without loss — and losing the genetic/effective distinction in the
-    # interoperability layer would violate AGENTS.md Rule #4. The bundle is a
+    # interoperability layer would violate engineering rule 4. The bundle is a
     # PURE transformation of the fields above: it adds no clinical logic, no
     # terminology code that VEDA's reference data does not contain, and no
     # patient identity. It is deterministic (uuid5 resource ids derived from

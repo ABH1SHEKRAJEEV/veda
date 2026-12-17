@@ -3,7 +3,7 @@
  *
  * This module introduces NO clinical rules. Every term below already exists in
  * the sourced reference data or the API contract; the mappings here are
- * label/lookup helpers only (AGENTS.md Rules #1, #15):
+ * label/lookup helpers only (engineering rules 1 and 15):
  *
  *   - phenotype terms : CPIC standard metabolizer phenotype terms, i.e. the
  *                       vocabulary stored in `star_alleles.csv`
@@ -76,7 +76,7 @@ const PHENOTYPE_TERMS: Record<MetabolizerPhenotype, PhenotypeTerm> = {
  * Look up the display term for a phenotype string.
  *
  * A value outside the sourced vocabulary is reported as "unknown", never
- * mapped onto a nearest known category (AGENTS.md Rule #15).
+ * mapped onto a nearest known category (engineering rule 15).
  */
 export function phenotypeTerm(value: string): PhenotypeTerm {
   const known = PHENOTYPE_TERMS[value as MetabolizerPhenotype]
@@ -193,7 +193,7 @@ export interface ConfidenceTerm {
 /**
  * Interpretation of a `/diplotype` `confidence` value.
  *
- * HARD RULE (Prompt 11 §2): this build does not manufacture a confidence
+ * HARD RULE: this build does not manufacture a confidence
  * state. An absent value is reported as "not reported" and an unknown value is
  * reported as unrecognised — neither is silently rendered as "Ambiguous
  * diplotype", which would assert an ambiguity the API never claimed for this
@@ -290,7 +290,7 @@ export interface EvidenceLevelTerm {
  * confidence score, and not something this build computes. The three values
  * present in `cpic_guidelines.csv` are recognised by name only; no grading
  * definition is asserted here, because the reference data does not define one
- * (AGENTS.md Rule #1).
+ * (engineering rule 1).
  */
 export function evidenceLevelTerm(value: string): EvidenceLevelTerm {
   const raw = (value ?? '').trim()

@@ -3,7 +3,7 @@
  *
  * One source of truth for the wire format, transcribed from the backend
  * Pydantic schemas — this file adds NO clinical semantics of its own
- * (AGENTS.md Rule #1):
+ * (engineering rule 1):
  *
  *   /diplotype     -> backend/app/schemas/diplotype.py
  *   /phenoconvert  -> backend/app/schemas/phenoconvert.py
@@ -175,7 +175,7 @@ export const DiplotypeResponseSchema = z
   .object({
     gene: z.string(),
     diplotype: z.string(),
-    /** Derived purely from genotype; never medication-adjusted (AGENTS.md Rule #4). */
+    /** Derived purely from genotype; never medication-adjusted (engineering rule 4). */
     genetic_phenotype: z.string(),
     confidence: z.string(),
     is_ambiguous: z.boolean(),
@@ -228,7 +228,7 @@ export type PhenoconvertRequest = z.infer<typeof PhenoconvertRequestSchema>
 export const PhenoconvertResponseSchema = z
   .object({
     gene: z.string(),
-    /** Echoed unchanged — never the medication-adjusted value (AGENTS.md Rule #4). */
+    /** Echoed unchanged — never the medication-adjusted value (engineering rule 4). */
     genetic_phenotype: z.string(),
     /** Medication-adjusted. Carries the canonical 'indeterminate' term when `effective_state !== 'resolved'`. */
     effective_phenotype: z.string(),

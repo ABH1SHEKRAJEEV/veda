@@ -11,7 +11,7 @@
 -- empty database: `supabase db push` would fail on the first
 -- `alter table star_allele_reference ...`.
 --
--- AGENTS.md Rule #10 requires every schema change to live in a committed
+-- engineering rule 10 requires every schema change to live in a committed
 -- migration, never only in documentation or a dashboard. This migration is the
 -- executable form of DATABASE_SCHEMA.md's baseline block, and it runs BEFORE
 -- the seed migration (lower timestamp).
@@ -126,7 +126,7 @@ create table if not exists query_log (
 --    Every table is RLS-protected with a default-deny posture: nothing is
 --    readable or writable unless a policy grants it. The service-role key is
 --    never exposed client-side and is never used to route around these
---    policies for convenience (AGENTS.md Rules #6 and #7).
+--    policies for convenience (docs/ENGINEERING_RULES.md Rules #6 and #7).
 -- ============================================================
 
 alter table star_allele_reference enable row level security;

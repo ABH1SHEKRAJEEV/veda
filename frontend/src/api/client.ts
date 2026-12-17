@@ -1,7 +1,7 @@
 /**
  * Centralized VEDA API client.
  *
- * Responsibilities (Prompt 8 §3) — and nothing else:
+ * Responsibilities — and nothing else:
  *   - base URL configuration (from the environment, never hardcoded secrets)
  *   - request serialization
  *   - response parsing + contract validation (Zod)

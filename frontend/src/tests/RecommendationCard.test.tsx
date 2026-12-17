@@ -176,7 +176,7 @@ describe('RecommendationCard — ambiguous hard block', () => {
   })
 })
 
-describe('RecommendationCard — context, tone and uncertainty (Prompt 9 §7)', () => {
+describe('RecommendationCard — context, tone and uncertainty', () => {
   it('states the recommendation context including the indication branch', () => {
     render(
       <RecommendationCard

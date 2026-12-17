@@ -10,7 +10,7 @@ in the same defect-documenting convention as test_foundation_regression.py:
        (*1/*2: 2.0 → 0.5 instead of 2.0 → 1.0), double-counted the contributing
        edge, and duplicated the reasoning line. The medication list is a set of
        concurrent exposures, not a sequence of doses; re-applying the sourced
-       rule invented an arithmetic step no source defines (AGENTS.md Rule #1).
+       rule invented an arithmetic step no source defines (engineering rule 1).
        Fix: case-insensitive de-duplication before any rule runs.
 
   D8 — contributing_edges / disclosure_only_edges / interaction_warnings /
@@ -272,8 +272,8 @@ class TestMedicationOrderIndependence:
 # ===========================================================================
 
 class TestNoInteractionBaseline:
-    """ACCEPTANCE_CRITERIA: effective_phenotype equals genetic_phenotype
-    exactly when no interacting drug is present."""
+    """Requirement: effective_phenotype equals genetic_phenotype exactly when
+    no interacting drug is present."""
 
     @pytest.mark.parametrize(
         "genotype,expected_phenotype",
@@ -312,7 +312,7 @@ class TestNoInteractionBaseline:
 # ===========================================================================
 
 class TestAddRemoveMedicationSequences:
-    """ACCEPTANCE_CRITERIA: ≥2 add/remove sequences with known outcomes, and
+    """Requirement: at least two add/remove sequences with known outcomes, and
     the backend must hold no state between calls."""
 
     def _post(self, client, genotype, meds):
@@ -481,7 +481,7 @@ class TestSafetyStatesNeverLeakDosingOutput:
     CASES = [
         (
             # Unknown gene = no sourced resource, so `unsupported_combination`
-            # (404) — unified with /diplotype (Prompt 7 §8).
+            # (404) — unified with /diplotype.
             "unsupported_gene",
             {"gene": "CYP3A4", "genotype_input": "*1/*1",
              "target_drug": "codeine", "active_medications": []},
@@ -588,7 +588,7 @@ class TestSafetyStatesNeverLeakDosingOutput:
         """*1/*1xN carries '>2.25' — never coerced to a number. A moderate
         inhibitor whose effect depends on that unknown value therefore cannot be
         resolved, so the pipeline degrades to the explicit 'insufficient_data'
-        state (Prompt 4) and emits NO dosing output at all — rather than
+        state and emits NO dosing output at all — rather than
         reporting the unadjusted genetic band as if it were the effective one."""
         resp = client.post(
             "/api/v1/recommend",
@@ -670,7 +670,7 @@ class TestSafetyStatesNeverLeakDosingOutput:
 # ===========================================================================
 
 class TestReasoningTraceSpecificity:
-    """AGENTS.md Rule #3: the trace must identify the actual evidence — the
+    """engineering rule 3: the trace must identify the actual evidence — the
     diplotype row, the genetic phenotype, the interaction row(s), the
     transformation, the effective phenotype, and the guideline row."""
 

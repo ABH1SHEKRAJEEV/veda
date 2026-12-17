@@ -104,7 +104,7 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
     """Run the full diplotype → phenoconversion → recommendation pipeline."""
     try:
         # --- Layer 4: server-side ancestry input validation (addendum §6.3,
-        # --- AGENTS.md Rule #8) — BEFORE any business logic. Anything outside
+        # --- (engineering rule 8) — BEFORE any business logic. Anything outside
         # --- the canonical vocabulary is rejected, never coerced. ---
         ancestry_label = None
         if request.self_reported_ancestry is not None:
@@ -125,7 +125,7 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
                     ).model_dump(),
                 )
 
-        # --- Server-side whitelists (AGENTS.md Rule #8): gene against the
+        # --- Server-side whitelists (engineering rule 8): gene against the
         # --- star-allele reference, medications against the enzyme-
         # --- interaction reference. Unknown values are rejected before any
         # --- business logic, never silently treated as 'no interaction'. ---
@@ -315,7 +315,7 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
                     recommendation_action=amb.recommendation_action,
                     # No phenotype is asserted: the candidates disagree, so
                     # echoing the provisional row band would anchor the reader
-                    # on an answer the candidate set contradicts (Prompt 5 §4).
+                    # on an answer the candidate set contradicts.
                     genetic_phenotype=None,
                     effective_phenotype=None,
                     recommendation=None,
@@ -333,7 +333,7 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
         # --- output. The engine identified an interaction it could not resolve,
         # --- so there is no definite effective phenotype; the composer has
         # --- hard-blocked. Degrade to the PRD's explicit 'insufficient data'
-        # --- state instead of guessing (AGENTS.md Rules #2/#15).
+        # --- state instead of guessing (engineering rules 2 and 15).
         if composed.insufficient_data:
             # The evidence gap is named explicitly (the medication and enzyme the
             # caller supplied) — it is the caller's own input, not internal
@@ -468,8 +468,8 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
         )
 
     except ConflictingGuidelineDataError as exc:
-        # Prompt 5 §2: divergent duplicate guideline rows are refused, never
-        # resolved by dictionary overwrite.
+        # Divergent duplicate guideline rows are refused, never resolved by
+        # dictionary overwrite.
         return JSONResponse(
             status_code=409,
             content=ConflictingSourceDataResponse(
@@ -500,7 +500,7 @@ async def recommend(request: RecommendRequest) -> JSONResponse:
         raise  # FastAPI's own validation errors keep the generic 422 contract
     except Exception:
         # Generic to the client (API_SPEC.md error handling: no stack traces,
-        # paths or internal detail) but diagnosable server-side (Prompt 7 §4).
+        # paths or internal detail) but diagnosable server-side.
         logger.exception("Unhandled error in /recommend")
         return JSONResponse(
             status_code=500,

@@ -1,5 +1,5 @@
 /**
- * CascadeGraph rendering tests (Prompt 10 §4/§7/§8/§10/§11).
+ * CascadeGraph rendering tests.
  *
  * Asserted here: the drawing is derived from the model (one edge group and one
  * table row per model edge), interaction selection works by mouse AND keyboard,
@@ -141,7 +141,7 @@ describe('CascadeGraph — render and text equivalent', () => {
   })
 })
 
-describe('CascadeGraph — interaction selection (Prompt 10 §4)', () => {
+describe('CascadeGraph — interaction selection', () => {
   it('reveals perpetrator, pathway, direction, strength and evidence on click', () => {
     renderGraph()
     fireEvent.click(screen.getByTestId('cascade-node-medication:bupropion'))
@@ -197,7 +197,7 @@ describe('CascadeGraph — interaction selection (Prompt 10 §4)', () => {
   })
 })
 
-describe('CascadeGraph — resilience (Prompt 10 §7)', () => {
+describe('CascadeGraph — resilience', () => {
   it('renders many medications without dropping any', () => {
     const drugs = ['bupropion', 'fluoxetine', 'paroxetine', 'terbinafine', 'duloxetine', 'quinidine']
     renderGraph({

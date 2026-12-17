@@ -1,5 +1,5 @@
 /**
- * `FhirToggle` — the FHIR output viewer (Prompt 12).
+ * `FhirToggle` — the FHIR output viewer.
  *
  * The component's job is to present what the API returned and to claim nothing
  * more than that. These tests check the three honest outcomes:

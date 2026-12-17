@@ -1,5 +1,5 @@
 """
-Recommendation-engine tests (Prompt 5): evidence, uncertainty and reasoning.
+Recommendation-engine tests: evidence, uncertainty and reasoning.
 
 Audit summary this module pins
 -----------------------------
@@ -29,8 +29,7 @@ Audit summary this module pins
         branch). `contributing_edges` keeps its exact GOLDEN_CASES shape.
 
   P5-3  `_load_guidelines` keyed rows by a 4-tuple with plain dict assignment,
-        so a duplicate row would silently overwrite an earlier branch (Prompt 5
-        §2 "no dictionary overwrite"). Content-divergent duplicates are now
+        so a duplicate row would silently overwrite an earlier branch. Content-divergent duplicates are now
         detected and refused with a 409 conflict disclosure; byte-identical
         duplicates collapse harmlessly.
 
@@ -1136,7 +1135,7 @@ class TestUnsupportedStates:
         (
             # Unknown gene = no sourced resource to answer about, so the whole
             # pipeline reports `unsupported_combination` (404). Unified across
-            # /diplotype, /recommend and /phenoconvert (Prompt 7 §8); it was
+            # /diplotype, /recommend and /phenoconvert; it was
             # previously 400 invalid_input on this endpoint only.
             "unsupported_gene",
             {"gene": "CYP3A4", "genotype_input": "*1/*1"},

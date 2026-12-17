@@ -1,15 +1,14 @@
 """
-Pytest tests for the Diplotype Caller — covers every item in the
-'Diplotype Caller' section of ACCEPTANCE_CRITERIA.md.
+Pytest tests for the Diplotype Caller.
 
-ACCEPTANCE_CRITERIA.md items verified here:
-  AC-DC-1: Given a supported gene + valid genotype, returns correct diplotype
-            and genetic phenotype matching the pre-validated reference table
-            (verified against at least 3 known test cases).
-  AC-DC-2: Given an ambiguous/unphaseable genotype, returns is_ambiguous: true
-            with the full alternative set — never a single silently-guessed answer.
-  AC-DC-3: Given an unsupported gene, returns an explicit 'unsupported' response,
-            not a fabricated result.
+Requirements verified here:
+  1. Given a supported gene + valid genotype, returns the correct diplotype
+     and genetic phenotype matching the pre-validated reference table
+     (verified against at least 3 known test cases).
+  2. Given an ambiguous/unphaseable genotype, returns is_ambiguous: true
+     with the full alternative set — never a single silently-guessed answer.
+  3. Given an unsupported gene, returns an explicit 'unsupported' response,
+     not a fabricated result.
 
 Tests are split into:
   - Unit tests against diplotype_caller.call_diplotype() directly (no HTTP).
@@ -295,7 +294,7 @@ class TestAmbiguousDiplotypeHTTP:
     def test_ambiguous_never_returns_200_with_single_answer(self, client: TestClient):
         """
         For a known-ambiguous genotype, we must NEVER get a 200 with a single
-        confident genetic_phenotype — that would violate AGENTS.md Rule #2.
+        confident genetic_phenotype — that would violate engineering rule 2.
         """
         resp = client.post("/api/v1/diplotype", json={
             "gene": "CYP2D6",
@@ -371,7 +370,7 @@ class TestUnsupportedGeneHTTP:
     def test_unsupported_does_not_return_fabricated_phenotype(self, client: TestClient):
         """
         The 404 body must NOT contain a genetic_phenotype field with a value,
-        ensuring AGENTS.md Rule #1 is upheld.
+        ensuring engineering rule 1 is upheld.
         """
         resp = client.post("/api/v1/diplotype", json={
             "gene": "CYP9Z99",
@@ -424,7 +423,7 @@ class TestInputValidation:
 
 
 # ===========================================================================
-# Reasoning path contract (AGENTS.md Rule #3)
+# Reasoning path contract (engineering rule 3)
 # ===========================================================================
 
 class TestReasoningPathContract:
@@ -454,7 +453,7 @@ class TestReasoningPathContract:
 
 
 # ===========================================================================
-# Repeated-run consistency (ACCEPTANCE_CRITERIA.md General #1)
+# Repeated-run consistency
 # ===========================================================================
 
 class TestReproducibility:

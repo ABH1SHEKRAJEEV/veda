@@ -6,10 +6,10 @@ Compute effective phenotype given base phenotype + active medication list
 supplied, CYP2D6 rules apply numerically per DATA_MODEL_ADDENDUM.md §2. When
 absent, only rules that are deterministic without a base score are applied
 (strong → activity score 0 → poor); everything else is disclosed as a warning
-rather than guessed (AGENTS.md Rules #2, #15).
+rather than guessed (engineering rules 2 and 15).
 
 genetic_phenotype is echoed unchanged; effective_phenotype is a separate
-output field (AGENTS.md Rule #4).
+output field (engineering rule 4).
 
 The response also carries a typed `effective_state`. When an interaction is
 identified but its effect cannot be resolved with the sourced rules, the state
@@ -78,7 +78,7 @@ async def phenoconvert(request: PhenoconvertRequest) -> JSONResponse:
         gene_upper = request.gene.strip().upper()
         score = request.genetic_activity_score
 
-        # --- Server-side whitelists (AGENTS.md Rule #8): gene and phenotype
+        # --- Server-side whitelists (engineering rule 8): gene and phenotype
         # --- against the reference vocabulary, medications against the
         # --- enzyme-interaction reference. Unknown values are rejected —
         # --- never silently treated as 'no interaction'. ---
@@ -187,7 +187,7 @@ async def phenoconvert(request: PhenoconvertRequest) -> JSONResponse:
 
     except Exception:
         # Generic to the client (API_SPEC.md error handling: no stack traces,
-        # paths or internal detail) but diagnosable server-side (Prompt 7 §4).
+        # paths or internal detail) but diagnosable server-side.
         logger.exception("Unhandled error in /phenoconvert")
         return JSONResponse(
             status_code=500,

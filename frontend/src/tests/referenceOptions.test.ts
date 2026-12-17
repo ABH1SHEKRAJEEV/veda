@@ -133,7 +133,7 @@ const SEED = {
  * ("other cardiovascular") that the CPIC seed table did not carry, so selecting
  * it could only ever produce a 404. Parity is the fix. The lists stay
  * non-authoritative for clinical output — the server still re-validates every
- * value (AGENTS.md Rule #8).
+ * value (engineering rule 8).
  */
 describe('reference options match the committed seed data', () => {
   it('offers exactly the diplotypes present in star_alleles.csv', () => {

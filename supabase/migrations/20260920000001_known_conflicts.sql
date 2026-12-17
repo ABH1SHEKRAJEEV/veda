@@ -9,7 +9,7 @@
 -- computed (API_SPEC.md §409).
 --
 -- Schema fields map 1:1 to the CSV columns. No value is inferred, rounded, or
--- normalised (AGENTS.md Rule #1). Blank cells → NULL (none in this seed).
+-- normalised (engineering rule 1). Blank cells → NULL (none in this seed).
 --
 -- Sources documented in /supabase/seed-data/SOURCES.md and inline below.
 
@@ -45,7 +45,7 @@ create table known_conflicts (
 );
 
 -- RLS: public read-only (same policy as all other reference tables per
--- DATABASE_SCHEMA.md and AGENTS.md Rule #6).
+-- DATABASE_SCHEMA.md and engineering rule 6).
 alter table known_conflicts enable row level security;
 
 create policy "reference_read_only" on known_conflicts

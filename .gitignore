@@ -32,9 +32,6 @@ Thumbs.db
 # Logs
 *.log
 
-# Local screenshots folder for ad-hoc captures (the curated set in .preview is tracked)
-.preview/current/
-
 # Local databases / temporary files
 *.sqlite
 *.sqlite3

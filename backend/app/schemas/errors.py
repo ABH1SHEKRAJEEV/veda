@@ -1,7 +1,7 @@
 """
 Shared error-response schemas for every VEDA endpoint.
 
-Why this module exists (Prompt 7 §5 / §11)
+Why this module exists
 ------------------------------------------
 `GenericErrorResponse` was previously declared three times (in
 `schemas/diplotype.py`, `schemas/recommend.py` and inside

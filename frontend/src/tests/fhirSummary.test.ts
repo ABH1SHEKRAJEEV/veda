@@ -1,5 +1,5 @@
 /**
- * `summariseFhirBundle` — the FHIR viewer's derivation (Prompt 12).
+ * `summariseFhirBundle` — the FHIR viewer's derivation.
  *
  * Every bundle used here was captured from a live `POST /api/v1/recommend`
  * (`fixtures/fhir-bundles.json`), so these assertions describe the API's real

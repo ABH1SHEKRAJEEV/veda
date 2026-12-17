@@ -89,7 +89,7 @@ async def validation_exception_handler(
 ) -> JSONResponse:
     """Malformed request bodies get the same generic error body as every
     other failure — field paths and pydantic internals never reach the
-    client (AGENTS.md Rule #8, API_SPEC.md error handling)."""
+    client (engineering rule 8, API_SPEC.md error handling)."""
     return JSONResponse(
         status_code=422,
         content={

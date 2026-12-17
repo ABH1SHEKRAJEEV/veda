@@ -1,5 +1,5 @@
 /**
- * Evidence & confidence presentation (Prompt 11 §2/§3/§5/§6/§7/§8).
+ * Evidence & confidence presentation.
  *
  * The point of these tests is that the interface never manufactures confidence
  * and never hides uncertainty. Each case asserts BOTH what is shown and what is

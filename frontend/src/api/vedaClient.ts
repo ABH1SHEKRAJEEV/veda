@@ -4,7 +4,7 @@
  * Every function returns `ApiResult<T>`: a 2xx success carries the parsed,
  * contract-validated body, and every failure carries a typed `ApiFailure`.
  * Nothing here fabricates a clinical value, and nothing here swallows a
- * non-2xx response into an empty success (Prompt 8 §6).
+ * non-2xx response into an empty success.
  */
 import { env } from '../config/env'
 import {

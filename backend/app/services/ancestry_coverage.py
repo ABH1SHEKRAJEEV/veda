@@ -107,7 +107,7 @@ _SEED_LABEL_MATCHES: Dict[str, FrozenSet[str]] = {
 class AncestryInputError(ValueError):
     """
     Raised when `self_reported_ancestry` is not in the §6.3 canonical input
-    vocabulary (AGENTS.md Rule #8: validate all external inputs; never
+    vocabulary (engineering rule 8: validate all external inputs; never
     silently coerce to a nearest label). The router maps this to the existing
     `invalid_input` error response.
     """
@@ -307,14 +307,14 @@ def evaluate_ancestry_coverage(
     else:
         status = "covered"
 
-    # --- Provenance (AGENTS.md Rule #3; addendum §6.2/§6.6) ---
+    # --- Provenance (engineering rule 3; addendum §6.2/§6.6) ---
     # One entry per matched seed row; one entry per allele with no matching
     # row (the absence is itself the sourced fact — no row id is fabricated).
     reasoning: List[str] = []
     for row in matched_rows:
         # The row id alone is not auditable: a reader of the trace must be able
         # to see WHICH allele and WHICH ancestry group the cited row describes
-        # without opening the CSV (AGENTS.md Rule #3). Every value below is read
+        # without opening the CSV (engineering rule 3). Every value below is read
         # from the row itself. The stable row id stays first as the citation
         # anchor.
         #

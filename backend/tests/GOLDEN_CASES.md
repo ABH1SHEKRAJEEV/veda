@@ -127,7 +127,7 @@ Expected: `effective_phenotype: poor`, `genetic_phenotype: normal`
 ```
 Expected: `effective_phenotype: normal`, `genetic_phenotype: normal` (unchanged from step 1)
 
-**Assertion:** `genetic_phenotype` must be identical across both calls. Only `effective_phenotype` changes. This is the direct test of the architecture's core separation rule (`DATA_MODEL_ADDENDUM.md` / `AGENTS.md` Rule #4).
+**Assertion:** `genetic_phenotype` must be identical across both calls. Only `effective_phenotype` changes. This is the direct test of the architecture's core separation rule (`DATA_MODEL_ADDENDUM.md` / `docs/ENGINEERING_RULES.md` Rule #4).
 
 ---
 

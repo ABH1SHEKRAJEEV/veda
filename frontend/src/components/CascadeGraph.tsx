@@ -1,5 +1,5 @@
 /**
- * Cascade Visualization Panel (UI_SPEC.md §3, Prompt 10).
+ * Cascade Visualization Panel (UI_SPEC.md §3).
  *
  * A node-link view of the SAME computation the recommendation used:
  *
@@ -11,19 +11,19 @@
  *
  * Every node and edge is derived from a structured API field by
  * `buildCascadeGraph` — this component only draws and makes them selectable. It
- * computes no clinical value, and it invents no relationship (Prompt 10 §2).
+ * computes no clinical value, and it invents no relationship.
  *
  * Accessibility and resilience notes:
  *  - The `<svg>` is a labelled `role="group"`, NOT `role="img"`: its medication
  *    nodes are real focusable buttons, and an `img` role would hide them from
  *    assistive technology while leaving them keyboard-focusable.
  *  - A complete semantic table + interaction list is always rendered beside the
- *    drawing, so nothing depends on seeing the picture (Prompt 10 §10).
+ *    drawing, so nothing depends on seeing the picture.
  *  - Status is carried as text on every node, edge label and table row; colour
- *    and stroke pattern are redundant channels only (Prompt 10 §8).
+ *    and stroke pattern are redundant channels only.
  *  - The drawing scrolls rather than clipping, and a degenerate payload (no
  *    nodes, cycles, unknown statuses, duplicate rows) degrades to a disclosure
- *    instead of a crash (Prompt 10 §7).
+ *    instead of a crash.
  */
 import { useMemo, useState } from 'react'
 
@@ -89,8 +89,7 @@ export function CascadeGraph({
 }: CascadeGraphProps) {
   // Memoized on the inputs that actually change the graph. The parsed API
   // payload is a stable reference between renders, so a re-render caused by an
-  // unrelated parent update rebuilds nothing (Prompt 10 §9: no optimization
-  // without a reason — this is the reason).
+  // unrelated parent update rebuilds nothing.
   const model = useMemo(
     () =>
       buildCascadeGraph({

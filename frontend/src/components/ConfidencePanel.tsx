@@ -1,5 +1,5 @@
 /**
- * Evidence & confidence summary (Prompt 11 §2/§7).
+ * Evidence & confidence summary.
  *
  * A structured read-out of the states the API actually returned, organised by
  * the question each one answers. It exists so a reader never has to decide for
@@ -8,10 +8,10 @@
  *
  * HARD RULE: no numeric confidence score is produced here. There is no such
  * field in the contract, and inventing a 0–100 figure from structured states
- * would be exactly the manufactured confidence Prompt 11 §2 prohibits.
+ * would be exactly the manufactured confidence this panel exists to prevent.
  *
  * Severity is carried by the WORD ("Review" / "Reported"), never by colour
- * alone (Prompt 11 §7, Prompt 9 §9).
+ * alone.
  */
 import type { EvidenceSignal } from '../state/evidenceTrace'
 

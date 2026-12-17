@@ -1,6 +1,6 @@
 /**
  * FHIR bundle summary — a read-only description of what the API actually
- * returned (Prompt 12 §7: consumers must be able to see what is in the bundle).
+ * returned.
  *
  * This module COMPUTES NOTHING CLINICAL. It reads the structures the backend
  * emitted (`fhir_formatter.py`) and reports them, so the UI can show the real

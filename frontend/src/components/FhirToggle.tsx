@@ -4,7 +4,7 @@
  * Shows the FHIR R4 output the API actually returned. It never fabricates a
  * resource: when `/recommend` returns no `fhir_resource`, the panel says so and
  * shows the raw clinical response clearly labelled as NOT a FHIR resource
- * (AGENTS.md Rules #1/#15).
+ * (engineering rules 1 and 15).
  *
  * Two things this panel is careful about:
  *

@@ -45,6 +45,6 @@ Every value in the four CSVs traces to one of these sources. Verify independentl
 
 ## Known Gaps — Do Not Fill These In Without Sourcing Them Yourself
 
-- **Exact gnomAD sample sizes and point-estimate frequencies per specific variant** were not retrieved — the CSVs use published literature-review ranges instead, which is a legitimate and arguably more transparent approach, but if your `ACCEPTANCE_CRITERIA.md` or judges specifically expect gnomAD-sourced numbers, pull those directly from https://gnomad.broadinstitute.org by searching each defining variant's rsID.
+- **Exact gnomAD sample sizes and point-estimate frequencies per specific variant** were not retrieved — the CSVs use published literature-review ranges instead, which is a legitimate and arguably more transparent approach, but if your project requirements or judges specifically expect gnomAD-sourced numbers, pull those directly from https://gnomad.broadinstitute.org by searching each defining variant's rsID.
 - **Terbinafine's CYP2D6 inhibitor strength is inconsistent across sources** (strong in one clinical trial protocol, moderate in another Flockhart-derived citation) — flagged explicitly in `enzyme_interactions.csv`. Confirm against the live Flockhart table before using in a demo.
 - **CYP2C19*2 frequency in the broad "East/Southeast Asian" category spans a very wide range (20.5%-53.8%)** across subgroups — this is a real documented heterogeneity, not an error, but don't collapse it into one number for a demo without picking a specific subgroup and citing it.

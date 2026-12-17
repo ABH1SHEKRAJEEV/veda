@@ -1,11 +1,11 @@
 """
-Structural validation for VEDA's FHIR output (Prompt 12 §6).
+Structural validation for VEDA's FHIR output.
 
 WHY THIS EXISTS, AND WHAT IT IS NOT
 -----------------------------------
 The project's approved dependency list (TECH_STACK.md) does not include a FHIR
 library, and API_SPEC.md names no validator, so no third-party package was added
-(AGENTS.md: do not add dependencies without documenting the reason). The HL7
+(docs/ENGINEERING_RULES.md: do not add dependencies without documenting the reason). The HL7
 official validator CLI is not installed in this environment either.
 
 This module therefore implements the SUBSET of R4 rules that VEDA's output can
@@ -91,7 +91,7 @@ _ID_RE = re.compile(r"^[A-Za-z0-9\-.]{1,64}$")
 #: A bundle-local absolute reference VEDA emits.
 _URN_RE = re.compile(r"^urn:uuid:[0-9a-fA-F-]{36}$")
 
-#: Strings that must never appear in serialized output (Prompt 12 §8).
+#: Strings that must never appear in serialized output.
 _SECRET_MARKERS = (
     "service_role",
     "service-role",

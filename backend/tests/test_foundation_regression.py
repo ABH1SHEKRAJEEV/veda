@@ -1,6 +1,6 @@
 """
 Regression tests for foundational defects found and fixed during the
-foundation audit (Prompt 1). Each test class documents the defect, the
+foundation audit. Each test class documents the defect, the
 authoritative source that justifies the fix, and the expected behavior.
 
 Defects covered:
@@ -28,7 +28,7 @@ Defects covered:
 
   D5 — invalid gene/medication/phenotype strings were treated as "no
        interaction row" instead of being rejected. Fix: server-side
-       whitelists derived from the reference tables (AGENTS.md Rule #8).
+       whitelists derived from the reference tables (engineering rule 8).
 
   D6 — malformed request bodies leaked pydantic field paths via FastAPI's
        default 422 handler. Fix: generic non-leaking error body
@@ -214,7 +214,7 @@ class TestIndicationRequiredContract:
 
 class TestIndeterminateRowNotFabricated:
     """The authoritative CSV says *1/*22 is indeterminate. The migration
-    previously stored 'intermediate' — a fabricated value (AGENTS.md Rule
+    previously stored 'intermediate' — a fabricated value (docs/ENGINEERING_RULES.md Rule
     #1). verify_seed.py now fails on any recurrence; this test pins the
     service-level hard-block that must also hold."""
 
@@ -373,7 +373,7 @@ def _created_tables(sql: str) -> set[str]:
 
 
 class TestSchemaAndRlsAreCommittedMigrations:
-    """AGENTS.md Rule #10 (schema changes only via committed migrations) and
+    """engineering rule 10 (schema changes only via committed migrations) and
     Rule #6 (never bypass RLS).
 
     Defect this covers: DATABASE_SCHEMA.md documented the baseline tables and
@@ -417,7 +417,7 @@ class TestSchemaAndRlsAreCommittedMigrations:
         missing = sorted(tables - enabled)
         assert not missing, (
             f"these tables are created without RLS enablement, which exposes "
-            f"them to the anon role: {missing} (AGENTS.md Rule #6)"
+            f"them to the anon role: {missing} (engineering rule 6)"
         )
 
     def test_every_created_table_carries_a_policy(self):
@@ -495,7 +495,7 @@ class TestSchemaAndRlsAreCommittedMigrations:
 class TestCandidateSetAmbiguityExposed:
     """Addendum §1: 'candidate_set' rows (CYP2C19 *2/*17 provisional) must
     carry the structured candidate set with the 200 — never collapse to a
-    single confident-looking answer (AGENTS.md Rule #2)."""
+    single confident-looking answer (engineering rule 2)."""
 
     INPUT = {
         "gene": "CYP2C19",
@@ -538,7 +538,7 @@ class TestCandidateSetAmbiguityExposed:
 
 
 # ===========================================================================
-# D5 — input whitelists (AGENTS.md Rule #8)
+# D5 — input whitelists (engineering rule 8)
 # ===========================================================================
 
 class TestReferenceWhitelists:
@@ -547,7 +547,7 @@ class TestReferenceWhitelists:
 
     def test_unknown_gene_rejected_on_recommend(self, client):
         """Unknown gene → 404 `unsupported_combination`, unified with
-        /diplotype (Prompt 7 §8). Still hard-rejected — never treated as
+        /diplotype. Still hard-rejected — never treated as
         'no interaction' — and no recommendation is fabricated."""
         resp = client.post("/api/v1/recommend", json={
             "gene": "CYP3A4",
@@ -607,7 +607,7 @@ class TestReferenceWhitelists:
 
     def test_unknown_gene_rejected_on_phenoconvert(self, client):
         """Unknown gene → 404 `unsupported_combination`, unified with
-        /diplotype and /recommend (Prompt 7 §8)."""
+        /diplotype and /recommend."""
         resp = client.post("/api/v1/phenoconvert", json={
             "gene": "CYP999",
             "genetic_phenotype": "normal",

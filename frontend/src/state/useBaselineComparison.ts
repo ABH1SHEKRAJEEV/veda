@@ -1,5 +1,5 @@
 /**
- * What-if baseline comparison (Prompt 10 §5/§6).
+ * What-if baseline comparison.
  *
  * Asks the SAME authoritative engine the SAME question with the medication list
  * emptied. There is no second implementation of the clinical logic in
@@ -9,10 +9,10 @@
  *
  * Two deliberate differences from the main workflow:
  *  - It is ON DEMAND. A baseline is only fetched once the user asks to compare,
- *    so a normal recompute does not pay for a second request (Prompt 10 §9).
+ *    so a normal recompute does not pay for a second request.
  *  - It calls `/recommend` only. `/diplotype` is not re-called, because the
  *    baseline shares the identical genotype — `genetic_phenotype` is defined as
- *    medication-independent (AGENTS.md Rule #4), so re-fetching it would be a
+ *    medication-independent (engineering rule 4), so re-fetching it would be a
  *    redundant call, not an extra check.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'

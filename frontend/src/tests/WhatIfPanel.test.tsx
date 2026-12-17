@@ -1,5 +1,5 @@
 /**
- * What-if baseline comparison tests (Prompt 10 §5/§6/§11).
+ * What-if baseline comparison tests.
  *
  * The comparison MUST come from the authoritative engine: these tests assert the
  * second request is a real `/recommend` call with an emptied medication list,

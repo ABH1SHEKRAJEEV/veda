@@ -125,7 +125,7 @@ Full pipeline: genotype + medications → dosing recommendation.
 `collection`**, because that is the smallest structure that preserves the
 clinical meaning the interoperability layer is required to carry
 (`ARCHITECTURE.md`: "FHIR Formatter → Structured MedicationRequest/Observation
-JSON"; `AGENTS.md` Rule #4: genetic and medication-adjusted phenotype must stay
+JSON"; the genetic and medication-adjusted genetic and medication-adjusted phenotype must stay
 distinct at every layer, including this one).
 
 | Bundle entry | Resource | Carries |

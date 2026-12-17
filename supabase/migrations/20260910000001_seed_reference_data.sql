@@ -19,7 +19,7 @@
 --   3. CYP2D6 *1/*22 was stored with metabolizer_phenotype='intermediate'
 --      — a FABRICATED value not present in the source (the CSV explicitly
 --      says "indeterminate", and DATABASE_SCHEMA.md's check constraint
---      cannot hold it). Per DATA_MODEL_ADDENDUM.md §1 and AGENTS.md Rules
+--      cannot hold it). Per DATA_MODEL_ADDENDUM.md §1 and docs/ENGINEERING_RULES.md Rules
 --      #1/#2, the fabricated placeholder is removed; the row is stored as
 --      metabolizer_phenotype='indeterminate' and the column check
 --      constraint is extended to allow it (is_ambiguous=true as before).

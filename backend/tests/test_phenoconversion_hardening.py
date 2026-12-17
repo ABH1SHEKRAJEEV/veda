@@ -1,5 +1,5 @@
 """
-Phenoconversion-engine hardening tests (Prompt 3).
+Phenoconversion-engine hardening tests.
 
 Defects found in this phase and pinned here as regression coverage, in the same
 defect-documenting convention as test_foundation_regression.py /
@@ -21,7 +21,7 @@ test_clinical_core_hardening.py:
          alongside it: `indeterminate` + `genetic_activity_score: 0` returned
          `effective_phenotype: poor` from /phenoconvert. That manufactures
          certainty from a category the reference data explicitly declines to
-         define (AGENTS.md Rules #2/#15). The indeterminate state is now
+         define (engineering rules 2 and 15). The indeterminate state is now
          preserved and nothing is scored.
 
   P3-3 — `interaction_type` was cosmetic: only `strength` drove the arithmetic,
@@ -30,12 +30,9 @@ test_clinical_core_hardening.py:
          applied contributing edge with no warning. No sourced activity-score
          rule exists for induction (ARCHITECTURE.md lists inhibition/induction
          separately), so applying the inhibition arithmetic invented a clinical
-         rule (AGENTS.md Rule #1). Only `interaction_type == 'inhibitor'` is
+         rule (engineering rule 1). Only `interaction_type == 'inhibitor'` is
          now scored; anything else is disclosed and never scored.
-         (Prompt 4 strengthened the consequence: an unscorable direction is now
-         REPORTED as the typed `insufficient_data` clinical state — see
-         test_cascade_state_model.py — because "we saw an interaction we cannot
-         quantify" must not be presented as "no interaction".)
+
 
   P3-4 — duplicate (drug, enzyme) reference rows were resolved by dict
          overwrite: the LATER row silently won and the earlier one vanished, so
@@ -491,7 +488,7 @@ class TestOnlyTheInhibitionRuleIsScored:
         Documents the current data gap rather than hiding it: the engine has a
         guarded, no-op path for non-inhibitor interaction types, but the
         committed reference table contains no inducer row at all (so induction
-        phenoconversion is unsupported and untested — a Prompt 4 item, not
+        phenoconversion is unsupported and untested — a clinical-state gap, not
         something to invent here).
         """
         types = {r["interaction_type"].strip().lower() for r in _SEED_ROWS}

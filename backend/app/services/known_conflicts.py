@@ -6,7 +6,7 @@ hard-block rule. This is NOT a machine-learning model, embedding search, or
 literature retrieval pipeline — it is a plain CSV-backed dict lookup that
 matches (gene_upper, entity_lower) keys against rows in known_conflicts.csv.
 
-Architecture contract (AGENTS.md + API_SPEC.md):
+Architecture contract (docs/ENGINEERING_RULES.md + API_SPEC.md):
   - Any query whose (gene, entity) pair appears in this table with
     status='unresolved' MUST return 409 conflicting_source_data.
   - No phenotype, no activity score, and no recommendation is computed.

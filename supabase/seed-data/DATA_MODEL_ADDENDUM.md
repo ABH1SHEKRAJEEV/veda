@@ -135,7 +135,7 @@ Rules:
 - The sanctioned user-facing wordings for the three coverage states live in API_SPEC.md ("Ancestry evidence-coverage statuses") and are reproduced in §6.5; `detail` carries those sanctioned strings.
 - `ancestry_coverage` is **omitted entirely** when `self_reported_ancestry` is not supplied (no warning, no `null`-valued noise).
 - The disclosure never hard-blocks, never changes `recommendation`, `evidence_level`, `genetic_phenotype`, `effective_phenotype`, or any activity score.
-- Input validation (AGENTS.md Rule #8): `self_reported_ancestry` must be in the §6.3 input whitelist; anything else is rejected server-side with `invalid_input` — never silently coerced to a nearest label.
+- Input validation (engineering rule 8): `self_reported_ancestry` must be in the §6.3 input whitelist; anything else is rejected server-side with `invalid_input` — never silently coerced to a nearest label.
 
 ### 6.3 Ancestry label vocabulary and mapping
 

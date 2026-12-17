@@ -1,5 +1,5 @@
 /**
- * Evidence trace (Prompt 11 §1/§5/§6).
+ * Evidence trace.
  *
  * Two halves of the same question — "Why did VEDA produce this, and which
  * sourced rows support it?":

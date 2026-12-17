@@ -2,11 +2,11 @@
  * Uncertainty signals for a recommendation response.
  *
  * Each entry restates a field the API returned; nothing is inferred and no
- * citation is invented (Prompt 9 §11, Prompt 11 §2/§7). When the API returns no
+ * citation is invented. When the API returns no
  * uncertainty disclosure, the caller must say exactly that — scoped to the API —
  * rather than asserting the result is certain.
  *
- * Prompt 11 adds the diplotype-confidence signal. It is a separate input
+ * The diplotype-confidence signal is a separate input
  * because `confidence` exists on `/diplotype` only (DATA_MODEL_ADDENDUM.md
  * §6.2), so /recommend alone cannot answer "how confident was the genotype
  * call?" — and an unavailable confidence must be reported as unavailable rather
@@ -98,7 +98,7 @@ export function deriveUncertaintySignals(
     signals.push('No evidence classification was returned with the selected guideline row.')
   }
 
-  // --- Missing provenance is itself a limitation (Prompt 11 §8) ----------
+  // --- Missing provenance is itself a limitation ----------
   // A recommendation that cannot be traced to a sourced row is not a neutral
   // absence: it belongs in the limitations list rather than leaving the reader
   // with a result that merely looks well-supported.

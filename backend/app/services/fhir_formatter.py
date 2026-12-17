@@ -26,14 +26,14 @@ Design rules this module obeys:
    /`intent`, `dataAbsentReason`). A made-up code would be a fabricated
    clinical fact.
 
-3. NO ambiguous value is serialized as a settled one (Prompt 12 §4).
+3. NO ambiguous value is serialized as a settled one.
    - A non-'resolved' phenoconversion state emits NO `value[x]` and sets
      `dataAbsentReason=unknown`; the candidate/uncertainty text travels in notes.
    - A candidate-set ambiguity is disclosed on the Observation
      (`status=preliminary`) and in the MedicationRequest notes, and the
      candidate list is carried explicitly.
 
-4. A declination can never read as a dose (Prompt 12 §5). When
+4. A declination can never read as a dose. When
    `recommendation_action = no_recommendation`, the MedicationRequest is emitted
    with the standard FHIR `doNotPerform = true` and NO `dosageInstruction`, and
    the sourced text travels as a note. There is no dosing text anywhere in the
@@ -49,7 +49,7 @@ Design rules this module obeys:
    uuid5 values derived from the clinical content, so identical input yields a
    byte-identical bundle (and there is no timestamp to vary).
 
-7. No secrets and no internal implementation fields (Prompt 12 §8): only
+7. No secrets and no internal implementation fields: only
    clinical content, sourced provenance and disclosure text are emitted.
 """
 from __future__ import annotations
@@ -175,7 +175,7 @@ def build_fhir_bundle(
 
     Pure: returns a new dict, mutates nothing, performs no I/O, consults no
     clock and raises on no clinical state — an absent field is reported as
-    absent (Prompt 12 §5/§9 "missing-data" case).
+    absent.
     """
     gene_display = (gene or "").strip() or "unknown gene"
     drug_display = (target_drug or "").strip() or "unknown drug"

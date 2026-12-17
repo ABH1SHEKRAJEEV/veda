@@ -1,6 +1,6 @@
 """
 GOLDEN_CASES.md coverage matrix + the end-to-end cases that had no test
-(Prompt 6 — complete golden-case coverage & clinical logic gap closure).
+.
 
 Why this module exists
 ----------------------

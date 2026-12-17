@@ -67,9 +67,9 @@ async def resolve_diplotype(request: DiplotypeRequest) -> JSONResponse:
       diplotype is not present in the seed reference table.
 
     The response always includes a non-empty reasoning_path referencing the
-    specific seed-data row that produced the result (AGENTS.md Rule #3).
+    specific seed-data row that produced the result (engineering rule 3).
     The returned genetic_phenotype reflects the genotype alone and is never
-    merged with any medication-adjusted value (AGENTS.md Rule #4).
+    merged with any medication-adjusted value (engineering rule 4).
     """
     try:
         result = call_diplotype(
@@ -78,7 +78,7 @@ async def resolve_diplotype(request: DiplotypeRequest) -> JSONResponse:
         )
     except Exception:
         # Generic to the client (API_SPEC.md error handling: no stack traces,
-        # paths or internal detail) but diagnosable server-side (Prompt 7 §4).
+        # paths or internal detail) but diagnosable server-side.
         logger.exception("Unhandled error in /diplotype")
         return JSONResponse(
             status_code=500,

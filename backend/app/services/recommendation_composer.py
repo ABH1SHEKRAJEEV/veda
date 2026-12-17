@@ -8,13 +8,13 @@ genetic_phenotype").
 
 Core invariants:
 
-  - Hard-block (AGENTS.md Rule #2, addendum §1): an ambiguity with
+  - Hard-block (engineering rule 2, addendum §1): an ambiguity with
     recommendation_action='no_recommendation' (ambiguity_type
     'indeterminate', e.g. CYP2D6 *1/*22) blocks ALL dosing output regardless
     of anything else. The recommendation field is None — no dosing text is
     returned under any circumstances (G5).
   - Guideline lookup uses (gene, target_drug, effective_phenotype) against
-    cpic_guidelines.csv. No rule is ever invented (AGENTS.md Rule #1) — a
+    cpic_guidelines.csv. No rule is ever invented (engineering rule 1) — a
     missing guideline row yields 'unsupported', not a guessed recommendation.
   - Every reasoning_path entry carries source_class alongside the row
     reference (addendum §4) so clinician-facing traces can distinguish CPIC's
@@ -88,12 +88,12 @@ class RecommendationResult:
     # True when the phenoconversion engine reported a non-'resolved' clinical
     # state: an interaction was identified whose effect cannot be resolved with
     # the sourced rules, so no definite effective phenotype exists and no dosing
-    # output may be composed (Prompt 4 safety boundary).
+    # output may be composed.
     insufficient_data: bool = False
     # True when a candidate_set ambiguity's candidates do NOT converge on a
     # single phenotype band consistent with the selected effective phenotype.
     # The candidate set is still presented, but no dosing text may be composed
-    # (addendum §1 "never collapse to one"; Prompt 5 §4).
+    # (addendum §1 "never collapse to one").
     candidate_set_unresolved: bool = False
     # Structured provenance for the evidence the composer actually selected —
     # the guideline row plus every interaction row cited by the phenoconversion
@@ -127,7 +127,7 @@ class ConflictingGuidelineDataError(Exception):
     (gene, drug, phenotype, indication) lookup key but carry divergent content.
 
     The lookup key is a 4-tuple, so a duplicate would otherwise be resolved by
-    dictionary overwrite (Prompt 5 §2: "No dictionary overwrite"). A later row
+    dictionary overwrite. A later row
     is not more authoritative than an earlier one, and silently dropping a
     branch would change the recommendation, so the affected key is refused
     rather than arbitrarily settled.
@@ -155,7 +155,7 @@ def canonical_phenotype_band(raw: str) -> Optional[str]:
     which `_normalise_candidate_phenotype` does not strip. Returns the sourced
     band term, or None when no band term is present — in which case convergence
     across candidates cannot be established and must not be assumed
-    (AGENTS.md Rule #15).
+    (engineering rule 15).
     """
     text = (raw or "").strip().lower()
     for band in _PHENOTYPE_BANDS:
@@ -223,7 +223,7 @@ def _load_guidelines() -> Dict[Tuple[str, str, str, str], GuidelineRow]:
     overwrote the "No recommendation." rows).
 
     Duplicate keys are resolved explicitly rather than left to dict-overwrite
-    (Prompt 5 §2): byte-identical duplicates collapse to one branch and change
+: byte-identical duplicates collapse to one branch and change
     no meaning; content-divergent duplicates are recorded in
     `_CONFLICTED_GUIDELINE_KEYS` and refused at lookup time.
     """
@@ -396,8 +396,8 @@ def compose_recommendation(
     # The engine identified an interaction it could not resolve, so there is no
     # definite effective phenotype. Composing a guideline row here — or silently
     # falling back to the genetic phenotype — would emit a confident dosing
-    # recommendation from an unresolved clinical state (AGENTS.md Rules #2/#15;
-    # PRD 'insufficient data' degradation; Prompt 4 safety boundary).
+    # recommendation from an unresolved clinical state (engineering rules 2 and 15;
+    # PRD 'insufficient data' degradation).
     if pheno.effective_state != EFFECTIVE_STATE_RESOLVED:
         reasoning.extend(pheno.reasoning_path)
         reasoning.append(
@@ -462,7 +462,7 @@ def compose_recommendation(
 
     if guideline is None:
         # No sourced guideline row → 'unsupported', never a guessed
-        # recommendation (AGENTS.md Rule #1). For pairs with indication-
+        # recommendation (engineering rule 1). For pairs with indication-
         # specific branches, an unmatched indication lands here rather than
         # defaulting to another branch (addendum §3).
         reasoning.append(
@@ -497,7 +497,7 @@ def compose_recommendation(
     )
 
     # --- Duplicate/conflicting reference rows for this exact branch must never
-    # --- be silently resolved (Prompt 5 §2: no dictionary overwrite).
+    # --- be silently resolved.
     if key in conflicting_guideline_keys():
         raise ConflictingGuidelineDataError(
             f"cpic_guidelines carries divergent rows for gene={gene_upper}, "
@@ -510,7 +510,7 @@ def compose_recommendation(
     # --- legitimate when every candidate converges on the SAME sourced band AND
     # --- that band is the one the recommendation was selected from. Divergent
     # --- (or unverifiable) candidates preserve uncertainty: the candidates
-    # --- travel, the dosing text does not (Prompt 5 §4).
+    # --- travel, the dosing text does not.
     ambiguous_but_resolvable = False
     candidate_set_unresolved = False
     if ambiguity is not None and ambiguity.recommendation_action != "no_recommendation":

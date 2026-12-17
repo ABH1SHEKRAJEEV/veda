@@ -1,5 +1,5 @@
 /**
- * Evidence & trace assembly for the recommendation layer (Prompt 11 §1/§5/§6).
+ * Evidence & trace assembly for the recommendation layer.
  *
  * Two jobs, both purely mechanical:
  *
@@ -346,7 +346,7 @@ export function summarizeEvidence(data: RecommendationResponse): EvidenceSummary
 }
 
 // ---------------------------------------------------------------------------
-// Structured confidence signals (Prompt 11 §2/§7)
+// Structured confidence signals
 // ---------------------------------------------------------------------------
 
 export type SignalSeverity = 'info' | 'caution'

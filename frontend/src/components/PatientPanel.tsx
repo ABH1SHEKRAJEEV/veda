@@ -3,7 +3,7 @@
  *
  * - Genotype input is a dropdown constrained to the finite list of diplotypes
  *   the reference data supports. NO FREE TEXT is accepted for a clinical field
- *   (UI_SPEC.md, ACCEPTANCE_CRITERIA.md "UI").
+ *   (UI_SPEC.md).
  * - Minimal data collection (PRIVACY.md): the panel collects a gene, a
  *   diplotype and an optional self-reported ancestry label. It deliberately
  *   collects no name, no identifier, no date of birth and no free-text history —

@@ -1,6 +1,5 @@
 /**
- * Prototype status notice (Prompt 9 §11: the UI must never call a prototype
- * clinically validated), in the two places it is needed.
+ * Prototype status notice, in the two places it is needed.
  *
  * `PrototypeNoticeDialog` is a gate, not a banner. It opens on load and the
  * workflow behind it is not operable until it is closed: `App` marks the page
@@ -10,7 +9,7 @@
  * `PrototypeNoticeMarker` is the one-line caution that stays in the masthead
  * afterwards. It is a button that reopens the dialog rather than static text,
  * because the full wording must not become unreachable once acknowledged: the
- * acknowledgement is a gate, not an erasure of the caution (AGENTS.md Rule #15).
+ * acknowledgement is a gate, not an erasure of the caution (engineering rule 15).
  *
  * The wording of the notice itself is carried over word for word. It is a safety
  * statement, and a layout change must not quietly reword it.

@@ -1,7 +1,7 @@
 /**
  * Frontend environment configuration.
  *
- * SECURITY.md / AGENTS.md Rule #5:
+ * SECURITY.md / engineering rule 5:
  *  - No secret is ever written in frontend code. Only the public API base URL
  *    is read here; the browser bundle is public by definition, so nothing
  *    secret may be placed in a `VITE_`-prefixed variable.
@@ -66,7 +66,7 @@ function readConfig(): EnvConfig {
   const warnings: string[] = []
 
   // A service-role key in the browser bundle would let any visitor bypass RLS
-  // (SECURITY.md, AGENTS.md Rule #6). Refuse to start rather than leak it.
+  // (SECURITY.md, engineering rule 6). Refuse to start rather than leak it.
   if (import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error(
       'VITE_SUPABASE_SERVICE_ROLE_KEY is set in the frontend environment. ' +

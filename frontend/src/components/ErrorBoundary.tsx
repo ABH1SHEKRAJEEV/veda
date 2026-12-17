@@ -1,5 +1,5 @@
 /**
- * Application error boundary (Prompt 8 §8).
+ * Application error boundary.
  *
  * An unexpected render failure must not take the whole application down and
  * must not be hidden: the boundary shows an explicit, non-diagnostic fallback

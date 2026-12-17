@@ -99,7 +99,7 @@ create policy "insert_own_queries_only" on query_log
 
 ## Notes
 
-- All reference tables are populated via version-controlled Supabase migrations, never manual dashboard edits (AGENTS.md Rule #10).
+- All reference tables are populated via version-controlled Supabase migrations, never manual dashboard edits.
 - No table stores directly identifying patient information — `query_log` stores only genotype/medication inputs and derived results, scoped to the authenticated session's `user_id`.
 - The service-role key (which bypasses RLS) is never used by the frontend and only used server-side where absolutely necessary, per `SECURITY.md`.
 

@@ -6,7 +6,7 @@
  * and an explicit provenance line naming which stage produced each one.
  *
  * It also always answers "why?" — either naming the medication(s) that moved the
- * score, or stating plainly that nothing moved it and why (Prompt 9 §6).
+ * score, or stating plainly that nothing moved it and why.
  */
 import type {
   ContributingEdge,

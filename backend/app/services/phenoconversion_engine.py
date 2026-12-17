@@ -10,7 +10,7 @@ Applies medication-driven activity-score adjustments on top of the genetic
         → interaction-adjusted activity score
         → effective_phenotype (via same band lookup as the genetic call)
 
-Core invariants (AGENTS.md + audit findings):
+Core invariants (docs/ENGINEERING_RULES.md + audit findings):
 
   - Arithmetic applies to CYP2D6 ONLY. CYP2C19 and CYP2C9 have no
     CPIC-published activity-score-based phenoconversion rule; every CYP2C19
@@ -23,7 +23,7 @@ Core invariants (AGENTS.md + audit findings):
     finding C) must raise a hard error BEFORE any phenotype or recommendation
     is computed — never silently classified as strong or moderate (G12).
   - genetic_phenotype is never mutated; the effective phenotype is a separate
-    output field (AGENTS.md Rule #4).
+    output field (engineering rule 4).
   - The active medication list is treated as a SET of concurrent exposures:
     entries are de-duplicated (case-insensitively) and canonically ordered
     before any rule runs, so an interaction is never double-counted and the
@@ -32,11 +32,11 @@ Core invariants (AGENTS.md + audit findings):
   - An INDETERMINATE genetic phenotype (e.g. CYP2D6 *1/*22) is never banded
     into a definite effective phenotype: no effective phenotype can be derived
     from a genotype-derived category the reference data explicitly declines to
-    define (AGENTS.md Rules #2/#15).
+    define (engineering rules 2 and 15).
   - Only the documented INHIBITION rule is ever scored. `interaction_type` is
     not cosmetic: an inducer (or any other interaction type) has no sourced
     activity-score rule, so the inhibition arithmetic is never applied to it —
-    doing so would invent a clinical rule (AGENTS.md Rule #1).
+    doing so would invent a clinical rule (engineering rule 1).
   - The strong-inhibitor rule in the seed data is `activity_score = 0`, an
     outright assignment that does not depend on the prior value; it therefore
     applies even when the diplotype score is a range/undefined value (e.g.
@@ -57,7 +57,7 @@ Core invariants (AGENTS.md + audit findings):
     genotype-derived phenotype is itself indeterminate. No downstream
     component may compose a dosing action from a non-'resolved' state.
   - Every output carries a reasoning_path citing the specific seed row(s)
-    (AGENTS.md Rule #3) plus a closing genetic → effective transformation
+    (engineering rule 3) plus a closing genetic → effective transformation
     summary recording the arithmetic result.
 """
 from __future__ import annotations
@@ -94,13 +94,13 @@ class ConflictingSourceDataError(Exception):
 
 
 # ---------------------------------------------------------------------------
-# Clinical state vocabulary (typed states — Prompt 4 clinical state model)
+# Clinical state vocabulary (typed states)
 # ---------------------------------------------------------------------------
 # Every result reports exactly one of these. They are the machine-readable
 # answer to "is the reported effective phenotype a definite, sourced band?" —
 # callers must not have to parse warning prose to tell them apart, and no
 # downstream component may compose confident dosing output from a non-'resolved'
-# state (AGENTS.md Rules #2/#15; PRD: "degrades gracefully to an explicit
+# state (engineering rules 2 and 15; PRD: "degrades gracefully to an explicit
 # 'unsupported / insufficient data' state").
 
 #: A definite effective phenotype was derived from sourced rules — including the
@@ -130,7 +130,7 @@ EFFECTIVE_STATES = (
 #: CYP2D6/codeine/indeterminate row reads "Do not assign a phenotype or dosing
 #: action."). Reusing it keeps `effective_phenotype` a string while refusing to
 #: pass the unadjusted genetic value off as the medication-adjusted one
-#: (AGENTS.md Rule #4).
+#: (engineering rule 4).
 UNRESOLVED_PHENOTYPE = "indeterminate"
 
 
@@ -166,7 +166,7 @@ class EnzymeInteractionRow:
 
         The row id alone is NOT auditable for a polypharmacy regimen: a reader
         of the trace must be able to see WHICH medication and WHICH enzyme the
-        cited row describes without cross-referencing the CSV (AGENTS.md Rule
+        cited row describes without cross-referencing the CSV (docs/ENGINEERING_RULES.md Rule
         #3). The stable row id is retained as the citation anchor.
         """
         if self.row_id:
@@ -210,7 +210,7 @@ class PhenoconversionResult:
     Result of applying active medications to a genetic phenotype.
 
     genetic_phenotype is echoed unchanged; effective_phenotype is the
-    medication-adjusted value (AGENTS.md Rule #4: separate, never merged).
+    medication-adjusted value (engineering rule 4: separate, never merged).
     """
 
     gene: str
@@ -260,7 +260,7 @@ def score_to_band(score: float) -> str:
 
 def _fmt_score(value: Optional[float]) -> str:
     """Render an activity score for the reasoning trace. A range/absent score
-    renders as 'undefined' — it is never coerced to a number (AGENTS.md
+    renders as 'undefined' — it is never coerced to a number (docs/ENGINEERING_RULES.md
     Rule #15)."""
     return "undefined" if value is None else f"{value:g}"
 
@@ -305,7 +305,7 @@ def _load_interactions() -> Dict[Tuple[str, str], EnzymeInteractionRow]:
     Load enzyme_interactions.csv keyed by (drug_lower, enzyme_upper).
 
     Duplicate keys are resolved explicitly rather than left to dict-overwrite
-    (which would silently drop a row — AGENTS.md Rule #1): byte-identical
+    (which would silently drop a row — engineering rule 1): byte-identical
     duplicates collapse to one edge and change no meaning; content-divergent
     duplicates are recorded in `_CONFLICTED_INTERACTION_KEYS` and hard-block at
     query time instead of arbitrarily choosing one of the two rows.
@@ -345,7 +345,7 @@ def _get_interactions() -> Dict[Tuple[str, str], EnzymeInteractionRow]:
 
 def known_enzymes() -> List[str]:
     """Whitelist of enzyme/gene symbols present in the interaction reference
-    table (AGENTS.md Rule #8: server-side whitelist validation)."""
+    table (engineering rule 8: server-side whitelist validation)."""
     return sorted({enzyme for _, enzyme in _get_interactions().keys()})
 
 
@@ -442,7 +442,7 @@ def apply_phenoconversion(
     # doses:
     #   * A repeated entry is the same single exposure. Applying the sourced
     #     rule once per entry would double-count the interaction and invent an
-    #     arithmetic step no source defines (AGENTS.md Rule #1) — e.g. a
+    #     arithmetic step no source defines (engineering rule 1) — e.g. a
     #     moderate inhibitor listed twice must NOT halve the activity score
     #     twice. De-duplication is case-insensitive (the reference lookup is).
     #   * Ordering is canonicalised (sorted by the reference row's own
@@ -498,7 +498,7 @@ def apply_phenoconversion(
     # *1/*22) has no defined activity-score band in the reference data. Deriving
     # an 'effective' band from it — or from a numeric score supplied alongside
     # it — would manufacture a certainty the source explicitly declines to
-    # provide (AGENTS.md Rules #2, #15). The genetic category is echoed
+    # provide (engineering rules 2 and 15). The genetic category is echoed
     # unchanged and every active medication is disclosed, but nothing is scored.
     if genetic_phenotype.strip().lower().startswith("indeterminate"):
         for med in ordered_medications:
@@ -560,7 +560,7 @@ def apply_phenoconversion(
         row = interactions.get((med.strip().lower(), gene_upper))
         if row is None:
             # No sourced interaction row → disclose, never invent a rule
-            # (AGENTS.md Rule #1).
+            # (engineering rule 1).
             warnings.append(
                 f"No sourced enzyme_interaction_reference row for '{med}' and "
                 f"{gene_upper}; no adjustment applied."
@@ -606,7 +606,7 @@ def apply_phenoconversion(
         # --- activity-score arithmetic is the CYP2D6 INHIBITOR rule, and no
         # --- sourced rule exists for an inducer (ARCHITECTURE.md treats
         # --- induction separately). Applying the inhibition arithmetic to a
-        # --- non-inhibitor row would invent a clinical rule (AGENTS.md Rule
+        # --- non-inhibitor row would invent a clinical rule (docs/ENGINEERING_RULES.md Rule
         # --- #1), so it is disclosed and never scored.
         if row.interaction_type.strip().lower() != "inhibitor":
             reason = (
@@ -701,7 +701,7 @@ def apply_phenoconversion(
 
         # --- moderate: `activity_score = activity_score × 0.5` operates ON the
         # --- prior value, so it cannot be applied to an unknown score. Skip and
-        # --- disclose rather than guess (AGENTS.md Rule #15).
+        # --- disclose rather than guess (engineering rule 15).
         if score is None:
             reason = (
                 f"{row.drug_name}'s {row.strength} inhibition of {row.enzyme} "
@@ -741,7 +741,7 @@ def apply_phenoconversion(
     # unadjusted genetic band under the label 'effective_phenotype' — would
     # manufacture certainty the evidence does not support and would let a
     # confident dosing action be derived from an unresolved interaction
-    # (AGENTS.md Rules #2/#4/#15; PRD 'insufficient data' state).
+    # (engineering rules 2 and 4/#15; PRD 'insufficient data' state).
     if unresolved:
         effective_state = EFFECTIVE_STATE_INSUFFICIENT_DATA
         effective_score = None
@@ -766,7 +766,7 @@ def apply_phenoconversion(
             # equals the genetic one by definition.
             effective_phenotype = genetic_phenotype
 
-    # --- Explicit no-op statement (Prompt 5 §9): when no active medication has
+    # --- Explicit no-op statement: when no active medication has
     # --- any sourced interaction record for this gene, the trace must say so
     # --- outright rather than leaving the reader to infer it from
     # --- `phenoconversion_applied=false`.
@@ -777,12 +777,12 @@ def apply_phenoconversion(
             f"effective phenotype is the genetic phenotype"
         )
 
-    # --- Transformation summary (AGENTS.md Rule #3) ------------------------
+    # --- Transformation summary (engineering rule 3) ------------------------
     # The per-drug entries above record WHICH sourced rule ran; this closing
     # entry records the RESULT — typed state, arithmetic and band — so the
     # genetic → effective transformation is auditable end-to-end without
     # re-deriving it, and the genetic phenotype is re-stated as preserved
-    # (AGENTS.md Rule #4).
+    # (engineering rule 4).
     reasoning.append(
         f"phenoconversion result: gene={gene_upper}, "
         f"genetic_phenotype={genetic_phenotype} (preserved unchanged), "

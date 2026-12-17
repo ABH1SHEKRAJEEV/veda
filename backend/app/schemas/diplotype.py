@@ -2,7 +2,7 @@
 Pydantic schemas for the /diplotype endpoint.
 
 All request and response fields are defined here. The schemas enforce strict
-input validation before any business logic runs (AGENTS.md Rule #8).
+input validation before any business logic runs (engineering rule 8).
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class DiplotypeRequest(BaseModel):
     """
     Request body for POST /api/v1/diplotype.
 
-    `extra="forbid"` (AGENTS.md Rule #8, SECURITY.md "strict validation"): an
+    `extra="forbid"` (engineering rule 8, SECURITY.md "strict validation"): an
     unrecognised field is rejected rather than silently ignored. Pydantic's
     default would accept a misspelled clinical field and drop it, letting a
     request proceed with a *different* clinical meaning than the caller
@@ -63,13 +63,13 @@ class DiplotypeResponse(BaseModel):
 
     Fields:
       - genetic_phenotype: derived purely from genotype; never merged with
-        medication-adjusted phenotype (AGENTS.md Rule #4).
+        medication-adjusted phenotype (engineering rule 4).
       - confidence: 'high' when the diplotype resolves unambiguously.
       - is_ambiguous: true when phase/diplotype cannot be resolved with
         confidence — in that case ambiguous_alternatives carries the full
         candidate set and genetic_phenotype MUST NOT be acted upon.
       - reasoning_path: non-empty list referencing specific seed-data row(s)
-        used; required by AGENTS.md Rule #3.
+        used; required by engineering rule 3.
     """
 
     gene: str
@@ -86,7 +86,7 @@ class AmbiguousDiplotypeResponse(BaseModel):
     Ambiguous / unresolvable diplotype (HTTP 422).
 
     Returned when the supplied genotype maps to multiple possible diplotypes
-    and no single confident answer can be given (AGENTS.md Rule #2).
+    and no single confident answer can be given (engineering rule 2).
 
     The structured ambiguity object (DATA_MODEL_ADDENDUM.md §1) is exposed here
     additively: `ambiguous_alternatives` is retained unchanged for existing

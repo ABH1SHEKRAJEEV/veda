@@ -1,7 +1,7 @@
 """
 Pydantic schemas for the /phenoconvert endpoint.
 
-Moved out of `routers/phenoconvert.py` (Prompt 7 §5): `/diplotype` and
+Moved out of `routers/phenoconvert.py`: `/diplotype` and
 `/recommend` keep their request/response models in this package, and a schema
 defined inside a router is defined exactly once in the OpenAPI document only by
 accident. One location per endpoint keeps the contract discoverable and the
@@ -17,7 +17,7 @@ class PhenoconvertRequest(BaseModel):
     """
     Request body for POST /api/v1/phenoconvert (API_SPEC.md).
 
-    `extra="forbid"` (AGENTS.md Rule #8, SECURITY.md "strict validation"): an
+    `extra="forbid"` (engineering rule 8, SECURITY.md "strict validation"): an
     unrecognised field is rejected rather than silently ignored, so a
     misspelled clinical field cannot change the computed phenotype without the
     caller being told.

@@ -2,7 +2,7 @@
  * Cascade graph model — the semantic layer between the API payload and any
  * renderer.
  *
- * NON-NEGOTIABLE (Prompt 10 §2/§3, AGENTS.md Rules #1/#3): every node and every
+ * NON-NEGOTIABLE: every node and every
  * edge below is constructed from a STRUCTURED field the API returned. Nothing is
  * inferred, matched out of prose, or duplicated from the clinical rules:
  *
@@ -29,7 +29,7 @@
  *
  * There is no `any` here and no unguarded field access: an unexpected or missing
  * value degrades to the `unknown` status rather than throwing, so no payload can
- * crash the page (Prompt 10 §7).
+ * crash the page.
  */
 import type {
   ContributingEdge,
@@ -40,7 +40,7 @@ import type {
 import type { WorkflowState } from './workflowState'
 
 // ---------------------------------------------------------------------------
-// Visual status vocabulary (Prompt 10 §8)
+// Visual status vocabulary
 // ---------------------------------------------------------------------------
 
 /**
@@ -734,7 +734,7 @@ function makeInteractionRecord(
  *
  * The engine's arithmetic rule text lives in `reasoning_path` and is rendered
  * verbatim in Step 6's trace; this function must not restate it, because
- * restating a dosing rule from memory is exactly the fabrication AGENTS.md
+ * restating a dosing rule from memory is exactly the fabrication docs/ENGINEERING_RULES.md
  * Rule #1 forbids.
  */
 function describeClinicalEffect(
@@ -752,7 +752,7 @@ function describeClinicalEffect(
     case 'not_queried':
       // No claim about the API's data is made here, because no clinical result
       // exists to claim it from. Stating "no interaction row" would be a
-      // fabricated negative finding (AGENTS.md Rule #15).
+      // fabricated negative finding (engineering rule 15).
       return `No effect is claimed either way: this query produced no clinical result, so ${drug} was never evaluated against ${enzyme}'s reference rows.`
     case 'blocked':
       return `${titleCase(drug)} was not scored: the reference data for this interaction list is disputed, so no effect is claimed.`

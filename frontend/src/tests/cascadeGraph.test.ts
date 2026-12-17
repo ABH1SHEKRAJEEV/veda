@@ -1,5 +1,5 @@
 /**
- * Cascade graph MODEL tests (Prompt 10 §2/§3/§7/§11).
+ * Cascade graph MODEL tests.
  *
  * The point of these tests is provenance: every node and edge must be traceable
  * to a structured API field, and every degenerate payload must degrade to a
@@ -149,7 +149,7 @@ describe('buildCascadeGraph — every element traces to a structured API field',
   })
 })
 
-describe('buildCascadeGraph — empty and degenerate inputs (Prompt 10 §7)', () => {
+describe('buildCascadeGraph — empty and degenerate inputs', () => {
   it('produces a single-node graph for no medications', () => {
     const model = build({ activeMedications: [], edges: [], evidenceSources: [] })
     expect(model.medicationCount).toBe(0)
@@ -304,7 +304,7 @@ describe('buildCascadeGraph — query states propagate to the visual vocabulary'
  * submitted, or the request failed (validation/network), or the API refused the
  * combination — so there was nothing to report a finding *from*. Producing a
  * definite negative finding for an interaction that was never evaluated is a
- * fabricated clinical statement (AGENTS.md Rule #15), and here it pointed the
+ * fabricated clinical statement (engineering rule 15), and here it pointed the
  * wrong way: esomeprazole/omeprazole are strong CYP2C19 inhibitors with an FDA
  * boxed warning against concomitant use with clopidogrel.
  */

@@ -1,5 +1,5 @@
 /**
- * Details for a selected interaction (Prompt 10 §4).
+ * Details for a selected interaction.
  *
  * Shows exactly what the API reported for that interaction row:
  * perpetrator, affected pathway, interaction direction, strength, sourced
@@ -9,7 +9,7 @@
  * It deliberately does NOT restate the engine's arithmetic rule. That rule's
  * exact text travels in the response's `reasoning_path` and is rendered verbatim
  * in Step 6's "Why?" trace; reproducing it here from memory is the fabrication
- * AGENTS.md Rule #1 forbids.
+ * engineering rule 1 forbids.
  */
 import { INTERACTION_STATUS_LABELS } from '../state/cascadeGraph'
 import type { InteractionRecord } from '../state/cascadeGraph'
@@ -25,7 +25,7 @@ export interface InteractionDetailsProps {
  * "no interaction row was returned" is a claim about an API response. In the
  * `not_queried` state there is no response to make that claim about, and
  * asserting a negative finding that was never looked up is the fabrication
- * AGENTS.md Rule #15 forbids. The cells must say what actually happened.
+ * engineering rule 15 forbids. The cells must say what actually happened.
  */
 const NOT_EVALUATED = {
   direction: 'not evaluated',

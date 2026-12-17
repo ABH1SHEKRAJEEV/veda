@@ -2,7 +2,7 @@
  * Scope Disclosure Panel (UI_SPEC.md §6) — static, always visible.
  *
  * States explicitly what the demo build simplifies. The wording is kept
- * truthful rather than reassuring (AGENTS.md Rule #15): no claim here may
+ * truthful rather than reassuring (engineering rule 15): no claim here may
  * outrun what the implementation actually does.
  */
 

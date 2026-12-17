@@ -37,7 +37,7 @@
 - **Recommendation Composer**: Joins effective phenotype with the CPIC guideline table. Every recommendation carries a `reasoning_path` field listing which rules/table rows produced it.
 - **FHIR Formatter**: Pure data transformation, no clinical logic.
 
-## Data Flow Separation (Rule #4 in AGENTS.md)
+## Data Flow Separation (Rule 4: separate genetic and effective phenotype)
 
 The system must maintain two distinct, separately-exposed fields at every stage after the diplotype call:
 
@@ -97,7 +97,7 @@ deployment, where the API genuinely is on another origin.
   /supabase
     /migrations
   /docs
-    AGENTS.md
+    ENGINEERING_RULES.md
     PRD.md
     TECH_STACK.md
     ARCHITECTURE.md
@@ -107,6 +107,5 @@ deployment, where the API genuinely is on another origin.
     ML_SPEC.md
     SECURITY.md
     PRIVACY.md
-    ACCEPTANCE_CRITERIA.md
   README.md
 ```

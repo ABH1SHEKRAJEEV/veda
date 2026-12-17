@@ -2,10 +2,10 @@
  * Why the effective phenotype differs from — or matches — the genetic one.
  *
  * Every branch here restates something the API returned. The module invents no
- * clinical rule (AGENTS.md Rule #1); it only decides which API-provided fact
+ * clinical rule (engineering rule 1); it only decides which API-provided fact
  * explains the current pair of values, so the UI never has to say "no difference
  * shown" and leave the clinician wondering whether the medications were ignored
- * (Prompt 9 §6).
+ *.
  *
  *   adjusted               contributing_edges is non-empty → medications moved the score
  *   unresolved             effective_state !== 'resolved' → no definite effective phenotype

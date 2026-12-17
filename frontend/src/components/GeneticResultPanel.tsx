@@ -2,12 +2,12 @@
  * Genetic result (Step 2) — the base phenotype from POST /diplotype.
  *
  * This panel exists so the genetic result is a distinct, labelled stage and can
- * never be mistaken for the medication-adjusted one (AGENTS.md Rule #4). It
+ * never be mistaken for the medication-adjusted one (engineering rule 4). It
  * shows, in order: the genotype input the user selected, the resolved diplotype,
  * the genetic phenotype, the diplotype-call confidence, the ambiguity state, and
  * the evidence rows the call cites.
  *
- * Ambiguity rules (Prompt 9 §4):
+ * Ambiguity rules:
  *  - No definitive phenotype is shown when the call is ambiguous. The candidate
  *    alternatives are listed instead, with an explicit statement that the result
  *    remains unresolved.
@@ -54,7 +54,7 @@ export function GeneticResultPanel({
   // unrecognised, and a missing value is reported as not reported. None of them
   // may be relabelled "Ambiguous diplotype" — on a resolved call that would
   // assert an ambiguity the API never claimed, which is the fabricated state
-  // AGENTS.md Rule #15 and `domain.ts` both forbid.
+  // engineering rule 15 and `domain.ts` both forbid.
   //
   // The ambiguous LAYER is the one case where the label is the layer's own
   // state, and it is the API's own word for the call.

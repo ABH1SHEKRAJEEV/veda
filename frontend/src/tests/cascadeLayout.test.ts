@@ -1,5 +1,5 @@
 /**
- * Cascade layout tests (Prompt 10 §7/§9/§11).
+ * Cascade layout tests.
  *
  * The layout is presentation-only, so what matters here is that it is TOTAL
  * (never NaN, never a throw), DETERMINISTIC (identical input → identical

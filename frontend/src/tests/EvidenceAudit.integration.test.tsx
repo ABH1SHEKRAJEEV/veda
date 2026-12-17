@@ -1,5 +1,5 @@
 /**
- * Evidence-layer integration (Prompt 11 §4/§8).
+ * Evidence-layer integration.
  *
  * These run the real application against a stubbed transport, so the whole
  * chain is exercised: input flow → API client → state classifier → evidence

@@ -446,7 +446,7 @@ G10_STEP2_INPUT = {
 
 
 class TestG10PhenoconversionReversibility:
-    """GOLDEN_CASES.md G10 — core separation rule (AGENTS.md Rule #4)."""
+    """GOLDEN_CASES.md G10 — core separation rule (engineering rule 4)."""
 
     def test_g10_service_two_steps(self):
         # Step 1: bupropion present → effective poor, genetic normal.
@@ -551,7 +551,7 @@ class TestG12TerbinafineHardBlock:
 # (moderate) inhibitor: the interaction cannot be resolved without the base
 # score, so the pipeline degrades to the explicit typed 'insufficient_data'
 # clinical state rather than reporting the unadjusted genetic band as if it
-# were the effective one (Prompt 4 clinical state model + safety boundary).
+# were the effective one.
 # The engine's evidence-gap disclosure still reaches the API.
 # ===========================================================================
 

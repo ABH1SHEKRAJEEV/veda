@@ -1,5 +1,5 @@
 /**
- * Clinical workflow state model (Prompt 8 §5).
+ * Clinical workflow state model.
  *
  * The page state is the *clinical state of the answer*, not "did the request
  * succeed". `success` is deliberately NOT a catch-all here:
@@ -42,7 +42,7 @@ export const EMPTY_AMBIGUITY: AmbiguityPayload = {
 /**
  * The genetic layer is kept separate from the recommendation layer because
  * `confidence` exists on `/diplotype` only (DATA_MODEL_ADDENDUM.md §6.2), and
- * because AGENTS.md Rule #4 forbids merging the genetic phenotype with the
+ * because engineering rule 4 forbids merging the genetic phenotype with the
  * medication-adjusted one.
  */
 export type GeneticLayer =
@@ -191,7 +191,7 @@ export function hasActionableRecommendation(
  * This checks PRESENCE ONLY. It deliberately does not check vocabulary
  * membership against `src/reference/options.ts`: those lists are a snapshot of
  * the committed seed data, and rejecting a value the server would accept
- * because the snapshot is stale is exactly the drift AGENTS.md Rule #8 warns
+ * because the snapshot is stale is exactly the drift engineering rule 8 warns
  * about. An out-of-vocabulary value is rejected by the API and surfaces as
  * `validation_error`.
  */

@@ -1,5 +1,5 @@
 /**
- * Evidence-trace unit tests (Prompt 11 §1/§2/§5/§6/§8).
+ * Evidence-trace unit tests.
  *
  * The invariants that matter:
  *   - the stage partition is EXHAUSTIVE and order-preserving within a stage, so

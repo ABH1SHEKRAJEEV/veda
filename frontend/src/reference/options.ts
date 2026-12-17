@@ -12,11 +12,11 @@
  *
  * Two rules govern this module:
  *
- *  1. The SERVER IS AUTHORITATIVE (AGENTS.md Rule #8). These lists only shape
+ *  1. The SERVER IS AUTHORITATIVE (engineering rule 8). These lists only shape
  *     the dropdown; the API re-validates every value against the reference
  *     tables and rejects anything outside them. A stale list here can only
  *     produce a rejected request — never a wrong clinical result.
- *  2. NOTHING CLINICAL IS INVENTED (AGENTS.md Rule #1). No phenotype,
+ *  2. NOTHING CLINICAL IS INVENTED (engineering rule 1). No phenotype,
  *     recommendation, interaction strength or activity score is derived here;
  *     the interaction strength shown beside a medication is copied verbatim
  *     from the seed row so the UI can disclose a `BLOCKED-CONFLICTING` row

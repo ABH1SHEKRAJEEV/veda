@@ -1,5 +1,5 @@
 """
-API contract, validation and error-handling tests (Prompt 7).
+API contract, validation and error-handling tests.
 
 This module is the executable form of `API_SPEC.md`'s public contract. It
 covers the endpoint inventory, the request-validation matrix, the error
@@ -1112,7 +1112,7 @@ class TestEnvVarContract:
         missing = read_vars - documented
         assert not missing, (
             f".env.example is missing the required variable names {sorted(missing)} "
-            f"(AGENTS.md Rule #5)"
+            f"(engineering rule 5)"
         )
 
     def test_env_example_contains_no_real_looking_values(self):

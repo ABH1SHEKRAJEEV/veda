@@ -1,6 +1,6 @@
 """
 FHIR R4 output: structure, clinical traceability and uncertainty preservation
-(Prompt 12).
+.
 
 What this module is the executable form of
 ------------------------------------------
@@ -22,11 +22,11 @@ Design decisions pinned here
 (`PRIVACY.md`), so the bundle carries one anonymous placeholder `Patient`. A
 single MedicationRequest could not also carry both phenotypes, the sourced
 provenance and the uncertainty text, and dropping them would lose clinical
-meaning in the interoperability layer (`AGENTS.md` Rule #4).
+meaning in the interoperability layer (`docs/ENGINEERING_RULES.md` Rule #4).
 
 **D2 — a hard-blocked case emits no FHIR at all.** A 404/409/422 response is
 not a clinical result, so VEDA does not synthesise a resource describing the
-absence of one. This is the strongest possible form of Prompt 12 §5: an
+absence of one. This is the strongest possible form of the rule: an
 unsupported, conflicting or indeterminate case cannot become a valid-looking
 definitive recommendation because it has no FHIR representation to become one
 from. Asserted in `TestNonSuccessCasesCarryNoFhir`.

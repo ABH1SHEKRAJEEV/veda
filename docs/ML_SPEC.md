@@ -6,8 +6,8 @@
 
 Pharmacogenomic dosing decisions require auditable, guideline-traceable reasoning. A black-box ML model cannot satisfy:
 
-- **AGENTS.md Rule #3** — every clinically relevant output must have an explainable reasoning path.
-- **AGENTS.md Rule #1** — do not invent medical rules; a model trained on limited data could implicitly "invent" associations not backed by CPIC evidence.
+- **Rule 3** — every clinically relevant output must have an explainable reasoning path.
+- **Rule 1** — do not invent medical rules; a model trained on limited data could implicitly "invent" associations not backed by CPIC evidence.
 
 ## What Is Used Instead
 

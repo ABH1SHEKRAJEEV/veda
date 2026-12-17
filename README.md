@@ -8,10 +8,6 @@ recommendation together with the evidence that produced it.
 > **Research prototype. Not clinically validated. Not for clinical use.**
 > Every genotype and medication is synthetic test input. No real patient data is used.
 
-![VEDA result view: genetic phenotype normal, effective phenotype poor after bupropion, with the enzyme-drug cascade](.preview/veda-02-result-desktop.png)
-
-More screenshots are in [`.preview/`](.preview).
-
 ## What it does
 
 1. **Diplotype caller** — genotype in, star-allele diplotype and genetic phenotype out.
@@ -79,23 +75,22 @@ frontend/           React + Vite UI, typed API client, Vitest suite
 supabase/
   migrations/       Version-controlled schema, RLS policies and seed migration
   seed-data/        Cited reference CSVs (star alleles, interactions, CPIC, ancestry)
-deck/               Pitch deck built from code, with its own geometry checks
-.preview/           Screenshots of the current interface
+docs/               Product, architecture and engineering documents
 run.py              Unified launcher (builds the frontend, serves one origin)
 verify_seed.py      Checks that the seed migration mirrors every CSV row and value
 ```
 
-Root documents: [`AGENTS.md`](AGENTS.md) (standing rules), [`PRD.md`](PRD.md),
-[`ARCHITECTURE.md`](ARCHITECTURE.md), [`API_SPEC.md`](API_SPEC.md),
-[`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md), [`TECH_STACK.md`](TECH_STACK.md),
-[`UI_SPEC.md`](UI_SPEC.md), [`DESIGN.md`](DESIGN.md), [`SECURITY.md`](SECURITY.md),
-[`PRIVACY.md`](PRIVACY.md), [`ML_SPEC.md`](ML_SPEC.md),
-[`ACCEPTANCE_CRITERIA.md`](ACCEPTANCE_CRITERIA.md).
+Documents in [`docs/`](docs): [`PRD.md`](docs/PRD.md),
+[`ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`API_SPEC.md`](docs/API_SPEC.md),
+[`DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md), [`TECH_STACK.md`](docs/TECH_STACK.md),
+[`UI_SPEC.md`](docs/UI_SPEC.md), [`DESIGN.md`](docs/DESIGN.md),
+[`SECURITY.md`](docs/SECURITY.md), [`PRIVACY.md`](docs/PRIVACY.md),
+[`ML_SPEC.md`](docs/ML_SPEC.md), [`ENGINEERING_RULES.md`](docs/ENGINEERING_RULES.md).
 
 ## What is deliberately not here
 
 - **No machine learning model.** Rule-based and knowledge-graph reasoning only; see
-  [`ML_SPEC.md`](ML_SPEC.md).
+  [`docs/ML_SPEC.md`](docs/ML_SPEC.md).
 - **No structural-variant-aware calling.** CYP2D6 copy-number duplications and similar
   variants are not called, and this is disclosed in the interface.
 - **No live EHR integration.** The FHIR output is demonstrative.

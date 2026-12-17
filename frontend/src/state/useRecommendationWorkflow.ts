@@ -12,7 +12,7 @@
  *                        frontend-only reinterpretation of the contract.
  *
  * No demo/fallback clinical data exists anywhere in this path: if the API does
- * not answer, the state is a failure state (Prompt 8 §6).
+ * not answer, the state is a failure state.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 

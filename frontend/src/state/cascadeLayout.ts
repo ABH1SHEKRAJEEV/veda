@@ -163,7 +163,7 @@ export function layoutCascade(model: CascadeGraphModel, statusLabels: Record<Cas
   // with its own stage label. It is the drug being asked about, not a
   // phenoconverting medication (API_SPEC.md: `target_drug` is not a
   // perpetrator), so drawing it as one more row of the medication list would
-  // misstate the relationship it represents (AGENTS.md Rule #4).
+  // misstate the relationship it represents (engineering rule 4).
   const targetDrugBandTop = HEADER_H + medicationBandHeight
   const targetDrugBandHeight = targetDrugs.length > 0 ? targetDrugs.length * ROW_H : 0
   const height = HEADER_H + medicationBandHeight + targetDrugBandHeight + BASELINE_EXTRA

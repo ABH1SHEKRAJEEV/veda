@@ -1,5 +1,5 @@
 /**
- * What-if: genetic baseline vs medication-adjusted result (Prompt 10 §5/§6).
+ * What-if: genetic baseline vs medication-adjusted result.
  *
  * The comparison is produced by asking the real API the same question with an
  * empty medication list; this panel only presents the two answers side by side

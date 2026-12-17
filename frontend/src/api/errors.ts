@@ -112,7 +112,7 @@ export function isRetryable(failure: ApiFailure): boolean {
  * The server contract already forbids leaking detail, but this is defence in
  * depth: only the `message` string is ever surfaced, control characters are
  * stripped, and it is capped so a hostile/oversized body cannot be used to
- * inject a wall of text into the UI (AGENTS.md Rule #7: treat all clinical
+ * inject a wall of text into the UI (engineering rule 7: treat all clinical
  * data as sensitive).
  */
 export function sanitizeServerMessage(raw: unknown): string | null {

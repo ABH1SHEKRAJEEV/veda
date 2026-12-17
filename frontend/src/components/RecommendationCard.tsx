@@ -6,14 +6,14 @@
  *
  * Contract and presentation rules enforced here:
  *  - `genetic_phenotype` and `effective_phenotype` are ALWAYS displayed as two
- *    separately-labelled fields, never merged (AGENTS.md Rule #4).
+ *    separately-labelled fields, never merged (engineering rule 4).
  *  - Dosing text is presented as a dose only when `recommendation_action` allows
  *    it. `no_recommendation` renders its verbatim sourced text under an explicit
  *    "do not dose" notice AND in a notice-styled card, so it cannot read as a
- *    successful recommendation (Prompt 9 §7).
+ *    successful recommendation.
  *  - An explicit uncertainty block states every limitation the API disclosed,
  *    and — when there are none — says exactly that, scoped to the API, instead
- *    of implying the result is certain (Prompt 9 §11).
+ *    of implying the result is certain.
  *  - The ancestry disclosure is a SEPARATE category from `interaction_warnings`
  *    and uses the API's own sanctioned `detail` strings verbatim.
  *  - The "Why?" trace shows `reasoning_path` and structured `evidence_sources`
@@ -130,7 +130,7 @@ export function RecommendationCard({ state }: RecommendationCardProps) {
   const effectiveTerm = phenotypeTerm(data.effective_phenotype)
   // The confidence value belongs to /diplotype; the uncertainty derivation is
   // given the layer's own facts so an absent value is reported as absent rather
-  // than defaulted (Prompt 11 §2).
+  // than defaulted.
   const uncertainty = deriveUncertaintySignals(data, {
     confidence: confidenceIsKnown ? confidence : null,
     isAmbiguous: geneticLayer?.status === 'ambiguous',
